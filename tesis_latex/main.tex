@@ -38,18 +38,9 @@
 \usepackage{changepage}
 \usepackage{tcolorbox}
 \usepackage{listings}
-\usepackage{datetime}
+%\usepackage{datetime}
 \usepackage{subcaption}
 
-\newcommand{\capitalmonthname}[1]{%
-  \ifcase#1\or
-    Enero\or Febrero\or Marzo\or Abril\or Mayo\or Junio\or
-    Julio\or Agosto\or Septiembre\or Octubre\or Noviembre\or Diciembre
-  \fi
-}
-
-\newdateformat{monthyeardate}{%
-  \capitalmonthname{\THEMONTH}, \THEYEAR}
 
 \input{conf}
 
