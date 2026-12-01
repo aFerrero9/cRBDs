@@ -352,7 +352,8 @@ class CRBD(RBD):
         # Global spacing adjustments
         dot.attr(rankdir='LR', ranksep='0.6', nodesep='0.5', splines='true') 
         dot.attr('node', fontname='Helvetica', fontsize='12', margin='0.1')
-        dot.attr('edge', fontname='Helvetica', fontsize='9', labelfontname='Helvetica', labelfontsize='9')
+        # dot.attr('edge', fontname='Helvetica', fontsize='9', labelfontname='Helvetica', labelfontsize='9')
+        dot.attr('edge', fontname='Helvetica', fontsize='13', labelfontname='Helvetica', labelfontsize='13')
 
         # Add START and END explicitly at the absolute extremes
         with dot.subgraph() as s:

@@ -41,7 +41,7 @@ En primer lugar, tenemos una partición en el conjunto de nodos, $V = V_f \uplus
 La segunda particularidad es la última restricción, que caracteriza la conectividad del grafo. Esta es muy importante para la consistencia del modelo: requerimos que no existan nodos aislados, es decir, cada nodo debe pertenecer a un camino entre \start\ y \nd. En consecuencia, estos últimos dos hacen de fuente y sumidero, respectivamente.
 
 \begin{definition}[RBD]
-Un \textit{Diagrama de Bloques de Confiabilidad (RBD)} para un sistema $S$ es una tupla $\rbd$ tal que:
+Un \textit{Diagrama de Bloques de Confiabilidad (RBD)} para un sistema $S$ es una 3-upla $\rbd$ tal que:
 \begin{itemize}
     \item $\graph$ es un \textit{DAG}, donde $V = V_f \uplus V_n$ y $V_f \neq \emptyset$
     \item $\start, \nd \in V_n$
@@ -82,33 +82,29 @@ Veamos la formalización de lo abordado hasta el momento. Dado el grafo $\rgraph
     Sea $\sigma$ un estado de un RBD. $\sigma$ se considera un \pset\ si y solo si existe un camino $\pi = \walk$ en $\indgraph{\sigma}$ tal que $v_1 = \start$ y $v_k = \nd$. Un \pset\ $\sigma$ es \textit{minimal} si y solo si $\forall \sigma^\prime \text{ \pset} : \sigma^\prime \subseteq \sigma \implies \sigma^\prime = \sigma$.
 \end{definition}
 
-%\begin{definition}[RBD Operativo]
-%    Diremos que el sistema $S$ está \textit{operativo} si y solo si existe al menos un \pset\ $\sigma$ sobre el grafo $G$ subyacente al RBD $S$.
-%\end{definition}
-
 Utilizamos $\pig$ para denotar a todos los \psets\ en $G$. $\pig^{min}$ denota todos los \textit{path sets minimales} en $G$.
 Por ello, cabe destacar que pueden existir múltiples path sets distintos dentro de un mismo RBD. Cada path set puede interpretarse como un mecanismo distinto mediante el cual el sistema logra cumplir su función prevista. Aún así, la definición nos permite tener path sets menos intuitivos: dado un path set minimal, cualquier otro nodo que agreguemos constructivamente, será un path set. Luego de la siguiente definición, que constituye la contraparte de los path sets, veremos un ejemplo en la \autoref{fig:ej_rbd_semantica} para reforzar los conceptos.
 
 \begin{definition}[Cut Set]
-$K \subseteq V_f$ es un \cset\ si y solo si $K^\complement$ no es un path set. Un \cset\ $K$ es \textit{minimal} si y solo si $\forall K^\prime \text{ \cset} : K^\prime \subseteq K \implies K^\prime = K$.
+$\kappa \subseteq V_f$ es un \cset\ si y solo si $\kappa^\complement$ no es un path set. Un \cset\ $\kappa$ es \textit{minimal} si y solo si $\forall \kappa^\prime \text{ \cset} : \kappa^\prime \subseteq \kappa \implies \kappa^\prime = \kappa$.
 \end{definition}
 
-Aquí $K^\complement$ es el complemento de $K$. Esta definición se establece en términos de path set. Si queremos usar otra definición más directa, (i.e. más útil para pruebas) podemos emplear la siguiente: 
-$K \subseteq V_f$ es un \cset\ si y solo si $\pigp{\indgraph{K^\complement}} = \emptyset$.
+Aquí $\kappa^\complement$ es el complemento de $\kappa$. Esta definición se establece en términos de path set. Si queremos usar otra definición más directa, (i.e. más útil para pruebas) podemos emplear la siguiente: 
+$\kappa \subseteq V_f$ es un \cset\ si y solo si $\pigp{\indgraph{\kappa^\complement}} = \emptyset$.
 Utilizamos $\kutp{G}$ para denotar a todos los \csets\ en $G$. $\kutp{G}^{min}$ denota todos los \textit{cut sets minimales} en $G$.
 
-Intuitivamente, un cut set es un subconjunto de componentes (en estado de falla) tal que desencadenan en la falla total del sistema. A nivel topológico, $K \subseteq V_f$ es un cut set si, al quitar los nodos $K$ del grafo $G$, no existen caminos entre \start\ y \nd\ que le permitan al sistema concretar su misión. 
+Intuitivamente, un cut set es un subconjunto de componentes (en estado de falla) tal que desencadenan en la falla total del sistema. A nivel topológico, $\kappa \subseteq V_f$ es un cut set si, al quitar los nodos $\kappa$ del grafo $G$, no existen caminos entre \start\ y \nd\ que le permitan al sistema concretar su misión. 
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=1\textwidth, height=0.16\textheight]{04_rbd/figures/ej_rbd_semantica.pdf}
+    \includegraphics[width=1\textwidth, height=0.15\textheight]{04_rbd/figures/ej_rbd_semantica.pdf}
     \caption{Satélite A con redundancia en antena vía Satélite B}
     \label{fig:ej_rbd_semantica}
 \end{figure}
 
 En este ejemplo \ref{fig:ej_rbd_semantica}, vemos una versión mejorada del estudiado en \ref{fig:ejemplo_rbd_simple}. Ahora, el satélite A se puede comunicar con otro satélite B a través de un láser en caso de que su propia antena falle, y así utilizar la antena de B como relevo para enviar las imágenes a tierra.
 
-Notemos que $\sigma = V_f$ es un path set pero también $K = V_f$ es un cut set. Esto puede sonar poco convencional, sin embargo, este caso trivial nunca nos compete, pues los conjuntos de interés serán siempre los minimales. Ahora,
+Notemos que $\sigma = V_f$ es un path set pero también $\kappa = V_f$ es un cut set. Esto puede sonar poco convencional, sin embargo, este caso trivial nunca nos compete, pues los conjuntos de interés serán siempre los minimales. Ahora,
 \[
 \begin{aligned}
 \pig^{min} = \bigl\{
@@ -130,7 +126,7 @@ En contraste,
 \bigr\}
 \end{aligned}
 \]
-son los \textit{cut sets minimales} del sistema. No obstante, $K' = \{\componente{camaraA}, \componente{laserB}\}$ es un cut set no minimal.
+son los \textit{cut sets minimales} del sistema. No obstante, $\kappa' = \{\componente{camaraA}, \componente{laserB}\}$ es un cut set no minimal.
 
 Los conceptos de conjuntos de corte y caminos, que refieren a un análisis cualitativo del modelo, son de particular interés en confiabilidad, ya que a través de los conjuntos minimales de los mismos, y la asignación de probabilidades de fallo a los componentes, es posible obtener una cota de la probabilidad de fallo/éxito del sistema. (citar libro Modarres)
 \section{Operadores}
@@ -146,14 +142,14 @@ Consideremos un ejemplo de composición paralela antes de proceder con la formal
 \begin{figure}[H]
     \centering
     % Fila superior: componentes A y B
-    \begin{subfigure}[b]{0.45\textwidth}
+    \begin{subfigure}[b]{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{04_rbd/figures/ej_compA_paralelo.pdf}
         \caption{RBD del sistema $A$}
         \label{fig:comp_par_a}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.45\textwidth}
+    \begin{subfigure}[b]{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{04_rbd/figures/ej_compB_paralelo.pdf}
         \caption{RBD del sistema $B$}
@@ -200,14 +196,14 @@ Estas problemáticas constituyen la motivación principal para introducir los RB
 \begin{figure}[H]
     \centering
     % Fila superior: componentes A y B
-    \begin{subfigure}[b]{0.45\textwidth}
+    \begin{subfigure}[b]{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{04_rbd/figures/ej_compA_serie.pdf}
         \caption{RBD del sistema $A$}
         \label{fig:comp_ser_a}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.45\textwidth}
+    \begin{subfigure}[b]{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{04_rbd/figures/ej_compB_serie.pdf}
         \caption{RBD del sistema $B$}
