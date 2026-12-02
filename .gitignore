@@ -29,7 +29,7 @@ __pycache__/
 *.synctex.gz
 *.toc
 *.xdy
-
+tesis.md
 # Entornos virtuales (ignorar dependencias pesadas)
 venv/
 env/

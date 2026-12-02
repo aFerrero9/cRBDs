@@ -163,7 +163,7 @@ Al pasar a la semántica global, el sistema alcanza el éxito mientras exista un
 \end{aligned}
 \]
 
-En contraste, para que se produzca una falla global es necesario interrumpir simultáneamente todos los caminos de ambos colores ($\kutp{G} = \kutp{\psi_{\text{rojo}}(G)} \cap \kutp{\psi_{\text{azul}}(G)}$). Por ejemplo, aunque $\{\componente{camaraA}\}$ es un $\text{rojo}$-\cset\ minimal, no constituye un \cset\ global, puesto que el satélite B sigue pudiendo cumplir la misión a través del color \textit{azul}. Al considerar únicamente los conjuntos minimales que cortan ambos colores y unirlos, obtenemos:
+En contraste, para que se produzca una falla global es necesario interrumpir simultáneamente todos los caminos de ambos colores ($\kutp{G} = \kutp{\psi_{\text{rojo}}(G)} \cap \kutp{\psi_{\text{azul}}(G)}$). Por ejemplo, aunque $\{\componente{camaraA}\}$ es un $\text{rojo}$-cut set minimal, no constituye un cut set global, puesto que el satélite B sigue pudiendo cumplir la misión a través del color \textit{azul}. Al considerar únicamente los conjuntos minimales que cortan ambos colores y unirlos, obtenemos:
 \[
 \begin{aligned}
 \kutp{G}^{min} = \bigl\{
@@ -176,7 +176,7 @@ En contraste, para que se produzca una falla global es necesario interrumpir sim
 \bigr\}
 \end{aligned}
 \]
-No obstante, $\kappa' = \{\componente{camaraA}, \componente{antenaA}, \componente{antenaB}\}$ es un \cset\ global no minimal: si bien surge de combinar un $\text{rojo}$-\cset\ minimal ($\{\componente{camaraA}\}$) con un $\text{azul}$-\cset\ minimal ($\{\componente{antenaA}, \componente{antenaB}\}$), el componente \componente{camaraA} resulta redundante porque el fallo simultáneo de ambas antenas ya interrumpe por sí solo los caminos de los dos colores.
+No obstante, $\kappa' = \{\componente{camaraA}, \componente{antenaA}, \componente{antenaB}\}$ es un cut set global no minimal: si bien surge de combinar un $\text{rojo}$-cut set minimal ($\{\componente{camaraA}\}$) con un $\text{azul}$-cut set minimal ($\{\componente{antenaA}, \componente{antenaB}\}$), el componente \componente{camaraA} resulta redundante porque el fallo simultáneo de ambas antenas ya interrumpe por sí solo los caminos de los dos colores.
 
 \section{Operadores}
 \label{sec:crbd_operadores}
@@ -270,7 +270,14 @@ En la \autoref{fig:crbd_2sat} podemos observar un ejemplo de composición parale
 \section{Propiedades}
 \label{sec:crbd_props}
 
-Luego de haber definido el modelo extendido, estamos en condiciones de enunciar y demostrar las proposiciones que garantizan las propiedades que nos interesa cumplir sobre los cRBD, narrativa que fue discutida en el capítulo anterior. Recordemos que los RBD solo cumplen la propiedad de composicionalidad. En esta sección, probaremos primero que los cRBD son cerrados bajo operadores, modulares con respecto a la semántica, y por último, composicionales. 
+Luego de haber definido el modelo extendido, estamos en condiciones de enunciar y demostrar las proposiciones que garantizan las propiedades que nos interesa cumplir sobre los cRBD, narrativa que fue discutida en el capítulo anterior. Recordemos que los RBD solo cumplen la propiedad de composicionalidad. En esta sección, probaremos en el orden dado que los cRBD son: 
+\begin{itemize}
+    \item cerrados bajo operadores: si se cumplen las hipótesis pedidas en cada operación, cualquier composición de cRBDs es un cRBD;
+    \item modulares con respecto a la semántica: los path y cut sets de una composición se pueden deducir a partir de los path y cut sets de los sistemas siendo compuestos;
+    \item composicionales: todo cRBD puede ser construido a partir de composiciones en serie y paralelo de cRBD básicos.
+\end{itemize}
+
+\subsection{Clausura bajo operadores}
 
 \begin{proposition}
     Sean $S_A, S_B$ los cRBD de los sistemas $A$ y $B$. La composición en paralelo de $S_A$ y $S_B$ es un cRBD.
@@ -325,21 +332,23 @@ Luego de haber definido el modelo extendido, estamos en condiciones de enunciar 
     \end{enumerate}
 \end{proof}
 
-Antes de avanzar con las proposiciones que demuestran que podemos deducir la semántica de una composición desde los sistemas siendo compuestos (las partes), retomemos brevemente el contraejemplo que dimos en el capítulo previo para demostrar que en la composición paralela, no podíamos cumplir la propiedad (\autoref{fig:contej_rbd_modularidad}). Ahora notaremos cómo los colores solucionan el problema.
+\subsection{Modularidad semántica}
+
+Antes de avanzar con las proposiciones que demuestran que podemos deducir la semántica de una composición desde los sistemas siendo compuestos (las partes), retomemos brevemente el contraejemplo que dimos en el capítulo previo para demostrar que en composición paralela de RBDs no podía cumplir la propiedad (\autoref{fig:contej_rbd_modularidad}). Ahora notaremos cómo los colores solucionan el problema.
 
 \begin{figure}[H]
     \centering
     % Fila superior: componentes A y B
     \begin{subfigure}[b]{0.49\textwidth}
         \centering
-        \includegraphics[width=\textwidth, height=0.075\textheight]{05_crbd/figures/modularidad_crbdA.pdf}
+        \includegraphics[width=\textwidth, height=0.068\textheight]{05_crbd/figures/modularidad_crbdA.pdf}
         \caption{cRBD del sistema $A$}
         \label{fig:modularidad_crbdA}
     \end{subfigure}
     \hfill
     \begin{subfigure}[b]{0.49\textwidth}
         \centering
-        \includegraphics[width=\textwidth, height=0.075\textheight]{05_crbd/figures/modularidad_crbdB.pdf}
+        \includegraphics[width=\textwidth, height=0.068\textheight]{05_crbd/figures/modularidad_crbdB.pdf}
         \caption{cRBD del sistema $B$}
         \label{fig:modularidad_crbdB}
     \end{subfigure}
@@ -358,7 +367,13 @@ Antes de avanzar con las proposiciones que demuestran que podemos deducir la sem
     \label{fig:modularidad_crbd}
 \end{figure}
 
-Podemos notar como el camino que antes generaba problemas, $\start \to \componente{X} \to \nd$, que no existía en ninguna de las partes, ahora simplemente es ignorado por la semántica debido a que $\delta((\start, \componente{X})) = \{\text{rojo}\}$ y $\delta((\componente{X}, \nd)) = \{\text{azul}\}$, es decir, $\{\componente{X}\}$ no es siquiera un $c$-path set. En síntesis, este camino topólogicamente válido, no es parte del funcionamiento (semántica) del sistema. Procedamos con las proposiciones que nos dan la fórmula para calcular los conjuntos minimales de una composición, inferidos desde los sistemas siendo operados.
+Podemos notar como el camino que antes generaba problemas, $\start \to \componente{X} \to \nd$, que no existía en ninguna de las partes, ahora simplemente es ignorado por la semántica debido a que $\delta((\start, \componente{X})) = \{\text{rojo}\}$ y $\delta((\componente{X}, \nd)) = \{\text{azul}\}$, es decir, $\{\componente{X}\}$ no es siquiera un $c$-path set. En síntesis, este camino topólogicamente válido, no es parte del funcionamiento (semántica) del sistema. 
+
+Adicionalmente, pensemos primero la intuición detrás de los enunciados. Sea $S_A || S_B$ una composición paralela. Dado $c \in \mathcal{C}_A \cup \mathcal{C}_B$, y sabiendo que $\mathcal{C}_A \cap \mathcal{C}_B = \emptyset$, es directo ver que un $c$-path set minimal en $S_{||}$ será, o bien un $c$-path set minimal en $S_A$, o bien un $c$-path set minimal en $S_B$. Esto proviene de la composición paralela, que representa redundancia, es decir, el sistema alcanza el éxito ya sea a través de $S_A$ o de $S_B$. Luego de esto, los path sets globales minimales serán el agregado de los conjuntos de $c$-path sets minimales, pues el sistema alcanza el éxito mientras exista al menos un $c$-path set en el grafo. Debido a que puede existir un $c_1$-path set minimal incluido en otro $c_2$-path set, con $c_1 \neq c_2$, es necesario aplicar un filtro de minimalidad extra luego de unir todos los colores, que eliminará los elementos no minimales del resultado final.
+
+Por otro lado, un $c$-cut set minimal representa un cut set minimal en la $c$-proyección de $S_{||}$. Con un razonamiento análogo al de los $c$-path sets minimales, dado un color de la composición, un $c$-cut set minimal pertenecerá o bien a $S_A$ o bien a $S_B$. Ahora, un cut set global minimal en $S_{||}$ debe ser un cut set global tanto en $S_A$ como en $S_B$, ya que debe representar la falla de todo $S_{||}$. Para ello, necesitaremos unir un cut set global minimal de $S_A$ con un cut set global minimal de $S_B$ para construir un cut set global en $S_{||}$. Tal como sucede en los path sets globales minimales, es necesario aplicar el filtro de minimalidad extra luego de la construcción.
+
+De forma dual, en una composición en serie $S_A ; S_B$ (donde ${V_f}_A \cap {V_f}_B = \emptyset$), el éxito del sistema requiere que tanto $S_A$ como $S_B$ operen en secuencia. Por lo tanto, dado un color compuesto $c = (c_A, c_B) \in \mathcal{C}_A \times \mathcal{C}_B$, un $c$-path set minimal en $S_{;}$ se construye uniendo un $c_A$-path set minimal de $S_A$ con un $c_B$-path set minimal de $S_B$. Al igual que en el caso paralelo, los path sets globales minimales se obtienen agregando todos los colores compuestos y aplicando un filtro de minimalidad extra, ya que pueden existir inclusiones entre caminos de distintos colores dentro de un mismo subsistema. En contraste, dado que la falla de $S_A$ o de $S_B$ es suficiente para interrumpir el sistema completo, los $c$-cut sets minimales (y análogamente los cut sets globales minimales) resultan directamente de unir los de $S_A$ con los de $S_B$, sin necesidad de un filtro de minimalidad adicional al no haber componentes compartidos.
 
 \begin{proposition}
     Sean $S_A, S_B$ los cRBD de los sistemas $A$ y $B$. Para la composición en paralelo $S_A || S_B$, se cumplen las siguientes igualdades.
@@ -372,7 +387,7 @@ Podemos notar como el camino que antes generaba problemas, $\start \to \componen
     \]
     A partir de esto, los \textit{path sets globales minimales} resultan:
     \[
-        \pigp{G_{||}}^{min} = \left( \bigcup_{c \in \mathcal{C}_A \cup \mathcal{C}_B} \pigp{\psi_c(G_{||})}^{min} \right)^{min}
+    \pigp{G_{||}}^{min} = \left( \bigcup_{c \in \mathcal{C}_A \cup \mathcal{C}_B} \pigp{\psi_c(G_{||})}^{min} \right)^{min} = \left( \pigp{G_A}^{min} \cup \pigp{G_B}^{min} \right)^{min}
     \]
     Los $c$-cut sets \textit{minimales} de la composición están dados por:
     \[
@@ -394,13 +409,12 @@ Podemos notar como el camino que antes generaba problemas, $\start \to \componen
     \textbf{Demostración para $c$-path sets minimales:}
     Sea $c \in \mathcal{C}_A \cup \mathcal{C}_B$ un color de la composición. Distinguimos dos casos:
     \begin{enumerate}
-        \item \textit{Caso $c \in \mathcal{C}_A$:} Sabemos que $\pigp{\psi_c(G_A)}^{min}$ representa todos los \textit{$c$-path sets minimales} en $G_A$. Probaremos que estos coinciden exactamente con todos los \textit{$c$-path sets minimales} de la composición.
-        Supongamos, por el absurdo, que existe un $c$-\pset\ minimal $\sigma_c$ en $G_{||}$ tal que $\sigma_c \notin \pigp{\psi_c(G_A)}^{min}$. Dado que $\mathcal{C}_A \cap \mathcal{C}_B = \emptyset$ y $c \in \mathcal{C}_A$, ninguna arista en $E_B$ contiene el color $c$. Por la definición de $c$-proyección, tanto las aristas provenientes exclusivamente de $E_B$ como los nodos funcionales de $V_B \setminus V_A$ (al no poseer aristas incidentes con color $c$) quedan excluidos de $\psi_c(G_{||})$. Por consiguiente, $\psi_c(G_{||})$ coincide exactamente con $\psi_c(G_A)$ (salvo el renombrado de $\start_A$ y $\nd_A$), lo que contradice que $\sigma_c \notin \pigp{\psi_c(G_A)}^{min}$.
-        \item \textit{Caso $c \in \mathcal{C}_B$:} Mediante un razonamiento análogo, probamos que los \textit{$c$-path sets minimales} de la composición coinciden con $\pigp{\psi_c(G_B)}^{min}$.
+        \item \textit{Caso $c \in \mathcal{C}_A$:} Dado que $\mathcal{C}_A \cap \mathcal{C}_B = \emptyset$ y $c \in \mathcal{C}_A$, ninguna arista recibe el color $c$ a través de $\delta_B$. Por la definición de $c$-proyección, tanto las aristas provenientes exclusivamente de $E_B$ como los nodos funcionales de $V_B \setminus V_A$ (al no poseer aristas incidentes con color $c$) quedan excluidos de $\psi_c(G_{||})$. En consecuencia, las proyecciones $\psi_c(G_{||})$ y $\psi_c(G_A)$ son topológicamente idénticas (salvo el renombrado de $\start_A$ y $\nd_A$ por $\start$ y $\nd$), lo cual garantiza directamente que $\pigp{\psi_c(G_{||})}^{min} = \pigp{\psi_c(G_A)}^{min}$.
+        \item \textit{Caso $c \in \mathcal{C}_B$:} Mediante un razonamiento análogo, se concluye que $\pigp{\psi_c(G_{||})}^{min} = \pigp{\psi_c(G_B)}^{min}$.
     \end{enumerate}
     
     \textbf{Demostración para path sets globales minimales:} 
-    Por la semántica general de los cRBD, los \psets\ \textit{globales} se definen como la unión de todos los $c$-\psets. Dado que la composición en paralelo permite compartir componentes (${V_f}_A \cap {V_f}_B \neq \emptyset$), pueden existir $\sigma_1 \in \pigp{\psi_{c_1}(G_{||})}^{min}$ y $\sigma_2 \in \pigp{\psi_{c_2}(G_{||})}^{min}$ con $c_1 \neq c_2$ tales que $\sigma_2 \subset \sigma_1$. Por ende, tomar simplemente la unión de los \textit{$c$-path sets minimales} puede introducir elementos globalmente no minimales, haciendo estrictamente necesario el operador externo $(\cdot)^{min}$. Así, para obtener los \textit{path sets globales minimales}, construimos la unión de las familias individuales y aplicamos luego el filtro de minimalidad:
+    Por definición, los path sets \textit{globales} se definen como la unión de todos los $c$-path sets. Dado que la composición en paralelo permite compartir componentes, pueden existir $\sigma_1 \in \pigp{\psi_{c_1}(G_{||})}^{min}$ y $\sigma_2 \in \pigp{\psi_{c_2}(G_{||})}^{min}$ con $c_1 \neq c_2$ tales que $\sigma_2 \subset \sigma_1$. Por ende, tomar simplemente la unión de los \textit{$c$-path sets minimales} puede introducir elementos globalmente no minimales, haciendo estrictamente necesario el operador externo $(\cdot)^{min}$. Así, para obtener los \textit{path sets globales minimales}, construimos la unión de los conjuntos individuales y aplicamos luego el filtro de minimalidad:
     \[
         \pigp{G_{||}}^{min} = \left( \bigcup_{c \in \mathcal{C}_A \cup \mathcal{C}_B} \pigp{\psi_c(G_{||})}^{min} \right)^{min}
     \] 
@@ -408,14 +422,19 @@ Podemos notar como el camino que antes generaba problemas, $\start \to \componen
     \textbf{Demostración para $c$-cut sets minimales:}
     Sea $c \in \mathcal{C}_A \cup \mathcal{C}_B$ un color de la composición. Distinguimos dos casos:
     \begin{enumerate}
-        \item \textit{Caso $c \in \mathcal{C}_A$:} Sabemos que $\kutp{\psi_c(G_A)}^{min}$ representa todos los $c$-cut sets \textit{minimales} en $G_A$. Por exactamente el mismo argumento estructural empleado para los $c$-\psets, ninguna arista de $E_B$ porta el color $c$ y ningún vértice $v \in V_B \setminus V_A$ pertenece a $V(\psi_c(G_{||}))$. De este modo, las proyecciones $\psi_c(G_{||})$ y $\psi_c(G_A)$ son estructuralmente idénticas (salvo el renombrado de los nodos estructurales), lo cual garantiza que los $c$-cut sets \textit{minimales} de la composición coinciden exactamente con $\kutp{\psi_c(G_A)}^{min}$.
+        \item \textit{Caso $c \in \mathcal{C}_A$:} Sabemos que $\kutp{\psi_c(G_A)}^{min}$ representa todos los $c$-cut sets \textit{minimales} en $G_A$. Por exactamente el mismo argumento estructural empleado para los $c$-path sets, ninguna arista de $E_B$ porta el color $c$ y ningún vértice $v \in V_B \setminus V_A$ pertenece a $V(\psi_c(G_{||}))$. De este modo, las proyecciones $\psi_c(G_{||})$ y $\psi_c(G_A)$ son estructuralmente idénticas (salvo el renombrado de los nodos estructurales), lo cual garantiza que los $c$-cut sets \textit{minimales} de la composición coinciden exactamente con $\kutp{\psi_c(G_A)}^{min}$.
         \item \textit{Caso $c \in \mathcal{C}_B$:} Por un razonamiento análogo, probamos que los $c$-cut sets \textit{minimales} de la composición son exactamente $\kutp{\psi_c(G_B)}^{min}$.
     \end{enumerate}
     
     \textbf{Demostración para cut sets globales minimales:} 
-    Por definición, un \cset\ global en $G_{||}$ debe interrumpir todos los caminos a través de todos los colores. Como se demostró previamente, esto requiere interrumpir simultáneamente todos los caminos en $G_A$ y en $G_B$, adoptando la forma $\kappa_A \cup \kappa_B$. Sin embargo, dado que pueden compartirse nodos funcionales (${V_f}_A \cap {V_f}_B \neq \emptyset$), la unión de un \cset\ minimal de $A$ con uno de $B$ podría contener nodos redundantes (por ejemplo, un nodo perteneciente a $\kappa_B$ podría interrumpir por sí solo un camino en $A$ que $\kappa_A$ ya cubría). Por lo tanto, la familia $\{\kappa_A \cup \kappa_B\}$ puede contener elementos que no son globalmente minimales. Los \textit{cut sets globales minimales} corresponden exactamente a esta unión por pares filtrada por minimalidad:
+    Por definición, un cut set global en $G_{||}$ debe interrumpir todos los caminos a través de todos los colores en $\mathcal{C}_A \cup \mathcal{C}_B$. Por el resultado previo sobre $c$-cut sets, esto equivale a interrumpir simultáneamente todos los caminos en $G_A$ y en $G_B$. Sea $\mathcal{F} = \{ \kappa_A \cup \kappa_B \mid \kappa_A \in \kutp{G_A}^{min} \land \kappa_B \in \kutp{G_B}^{min} \}$. Claramente todo elemento de $\mathcal{F}$ corta ambos subsistemas, por lo que $\mathcal{F} \subseteq \kutp{G_{||}}$. Probaremos la igualdad $\kutp{G_{||}}^{min} = \mathcal{F}^{min}$ por doble inclusión:
+    \begin{itemize}
+    \item[($\subseteq$)] Sea $\kappa \in \kutp{G_{||}}^{min}$. Como $\kappa$ interrumpe todos los caminos de ambos subsistemas, se tiene que $\kappa \cap {V_f}_A \in \kutp{G_A}$ y $\kappa \cap {V_f}_B \in \kutp{G_B}$. En consecuencia, existen $\kappa_A \in \kutp{G_A}^{min}$ y $\kappa_B \in \kutp{G_B}^{min}$ tales que $\kappa_A \subseteq \kappa \cap {V_f}_A$ y $\kappa_B \subseteq \kappa \cap {V_f}_B$. Luego $\kappa_A \cup \kappa_B \subseteq \kappa$, y dado que $\kappa_A \cup \kappa_B \in \mathcal{F} \subseteq \kutp{G_{||}}$, la minimalidad de $\kappa$ implica $\kappa = \kappa_A \cup \kappa_B \in \mathcal{F}$. Al ser $\kappa$ minimal en $\kutp{G_{||}}$ y cumplirse $\mathcal{F} \subseteq \kutp{G_{||}}$, $\kappa$ también es minimal en $\mathcal{F}$, es decir, $\kappa \in \mathcal{F}^{min}$.
+    \item[($\supseteq$)] Sea $\kappa \in \mathcal{F}^{min}$. Como $\mathcal{F} \subseteq \kutp{G_{||}}$, $\kappa$ es un cut set global de $G_{||}$ y, por ende, existe algún $\kappa' \in \kutp{G_{||}}^{min}$ tal que $\kappa' \subseteq \kappa$. Por la inclusión anterior, $\kappa' \in \mathcal{F}^{min}$. Pero como $\kappa' \subseteq \kappa$ y ambos son minimales en $\mathcal{F}$, entonces $\kappa = \kappa'$. De esto se deduce que $\kappa \in \kutp{G_{||}}^{min}$.
+    \end{itemize}
+    Concluimos así que:
     \[
-        \kutp{G_{||}}^{min} = \left( \{ \kappa_A \cup \kappa_B \mid \kappa_A \in \kutp{G_A}^{min} \land \kappa_B \in \kutp{G_B}^{min} \} \right)^{min}
+        \kutp{G_{||}}^{min} = \mathcal{F}^{min} = \left( \{ \kappa_A \cup \kappa_B \mid \kappa_A \in \kutp{G_A}^{min} \land \kappa_B \in \kutp{G_B}^{min} \} \right)^{min}
     \]
 \end{proof}
 
@@ -440,122 +459,86 @@ Podemos notar como el camino que antes generaba problemas, $\start \to \componen
 \end{proposition}
 
 \begin{proof}
-    Sean $G_A$ y $G_B$ los grafos subyacentes de los cRBD $S_A = \crbdp{A}$ y $S_B = \crbdp{B}$ para los sistemas $A$ y $B$, respectivamente. Sea $S_A ; S_B = (G_; , \start, \nd, \delta_;)$ el cRBD resultante de la composición en serie, y sea $c = (c_A, c_B) \in \mathcal{C}_A \times \mathcal{C}_B$ un color de la composición.
+    Sean $G_A$ y $G_B$ los grafos subyacentes de los cRBD $S_A = \crbdp{A}$ y $S_B = \crbdp{B}$ para los sistemas $A$ y $B$, respectivamente. Sea $S_A ; S_B = (G_; , \start, \nd, \delta_;)$ el cRBD resultante de la composición en serie (con ${V_f}_A \cap {V_f}_B = \emptyset$), y sea $c = (c_A, c_B) \in \mathcal{C}_A \times \mathcal{C}_B$ un color de la composición.
     
     \textbf{Demostración para $c$-path sets minimales:}
-    Dada la naturaleza estructural de la composición en serie (${V_f}_A \cap {V_f}_B = \emptyset$), resulta natural concebir un $c$-\pset\ de la composición como la unión secuencial de un $c_A$-\pset\ y un $c_B$-\pset. Para construir un $c$-\pset, necesitamos un camino desde $\start$ hasta $\nd$ en $\psi_c(G_;)$. Como $A$ y $B$ no comparten vértices, todo $\sigma_{c_A} \in \pigp{\psi_{c_A}(G_A)}^{min}$ es disjunto respecto de cualquier $\sigma_{c_B} \in \pigp{\psi_{c_B}(G_B)}^{min}$. En cuanto a la minimalidad, $\sigma_c = \sigma_{c_A} \cup \sigma_{c_B}$ ya es minimal porque, a diferencia de la composición en paralelo, no puede ocurrir que $\sigma_{c_A} \subset \sigma_{c_B}$ ni viceversa, y un $c_A$-\pset\ minimal (o $c_B$-\pset) por sí solo nunca basta para establecer una conexión entre $\start$ y $\nd$. En consecuencia, los \textit{$c$-path sets minimales} de la composición se construyen como:
+    Por la construcción de $G_;$ (donde ${V_f}_A \cap {V_f}_B = \emptyset$ y las aristas puente conectan cada predecesor de $\nd_A$ en $\psi_{c_A}(G_A)$ con cada sucesor de $\start_B$ en $\psi_{c_B}(G_B)$), un conjunto $\sigma \subseteq {V_f}_A \cup {V_f}_B$ es un $c$-path set en $\psi_c(G_;)$ si y solo si $\sigma \cap {V_f}_A \in \pigp{\psi_{c_A}(G_A)}$ y $\sigma \cap {V_f}_B \in \pigp{\psi_{c_B}(G_B)}$. Sea $\mathcal{P} = \{ \sigma_{c_A} \cup \sigma_{c_B} \mid \sigma_{c_A} \in \pigp{\psi_{c_A}(G_A)}^{min} \land \sigma_{c_B} \in \pigp{\psi_{c_B}(G_B)}^{min} \}$. Probaremos $\pigp{\psi_c(G_;)}^{min} = \mathcal{P}$ por doble inclusión:
+    \begin{itemize}
+        \item[($\subseteq$)] Sea $\sigma \in \pigp{\psi_c(G_;)}^{min}$. Como $\sigma \cap {V_f}_A \in \pigp{\psi_{c_A}(G_A)}$ y $\sigma \cap {V_f}_B \in \pigp{\psi_{c_B}(G_B)}$, existen $\sigma_{c_A} \in \pigp{\psi_{c_A}(G_A)}^{min}$ y $\sigma_{c_B} \in \pigp{\psi_{c_B}(G_B)}^{min}$ tales que $\sigma_{c_A} \subseteq \sigma \cap {V_f}_A$ y $\sigma_{c_B} \subseteq \sigma \cap {V_f}_B$. Luego $\sigma_{c_A} \cup \sigma_{c_B} \subseteq \sigma$, y dado que $\sigma_{c_A} \cup \sigma_{c_B} \in \pigp{\psi_c(G_;)}$, la minimalidad de $\sigma$ implica $\sigma = \sigma_{c_A} \cup \sigma_{c_B} \in \mathcal{P}$.
+        \item[($\supseteq$)] Sea $\sigma = \sigma_{c_A} \cup \sigma_{c_B} \in \mathcal{P}$. Claramente $\sigma$ es un $c$-path set en $\psi_c(G_;)$. Para ver que es minimal, consideremos cualquier nodo $x \in \sigma$. Al ser ${V_f}_A \cap {V_f}_B = \emptyset$, tenemos $x \in \sigma_{c_A}$ o $x \in \sigma_{c_B}$. Si $x \in \sigma_{c_A}$, entonces $(\sigma \setminus \{x\}) \cap {V_f}_A = \sigma_{c_A} \setminus \{x\}$ deja de contener un $c_A$-path set (por minimalidad de $\sigma_{c_A}$), por lo que $\sigma \setminus \{x\}$ no conecta $\start$ con $\nd$ en $\psi_c(G_;)$. El caso $x \in \sigma_{c_B}$ es análogo. Concluimos que $\sigma \in \pigp{\psi_c(G_;)}^{min}$.
+    \end{itemize}
+    Por lo tanto:
     \[
         \pigp{\psi_c(G_{;})}^{min} = \{ \sigma_{c_A} \cup \sigma_{c_B} \mid \sigma_{c_A} \in \pigp{\psi_{c_A}(G_A)}^{min} \land \sigma_{c_B} \in \pigp{\psi_{c_B}(G_B)}^{min} \}
     \]
     
     \textbf{Demostración para path sets globales minimales:} 
-    Por la semántica general de los cRBD, los \psets\ \textit{globales} corresponden a la unión de todas las familias de $c$-\psets. Si aplicamos esta unión directamente sobre los conjuntos minimales por color, podría suceder que un $c_A$-\pset\ minimal $\sigma_{c_A}$ sea subconjunto propio de un $c'_A$-\pset\ minimal $\sigma_{c'_A}$, lo cual permite que un $(c_A, c_B)$-\pset\ minimal sea subconjunto propio de un $(c'_A, c_B)$-\pset\ minimal. Por consiguiente, tomar la unión simple de los \textit{$c$-path sets minimales} puede producir elementos que no sean globalmente minimales, por lo que el operador externo $(\cdot)^{min}$ resulta estrictamente necesario. Así, los \textit{path sets globales minimales} se obtienen como:
+    Por definición, los path sets \textit{globales} corresponden a la unión de todos los $c$-path sets. Como ningún $c$-path set no minimal puede resultar globalmente minimal, basta considerar la unión de las conjuntos minimales por color. Sin embargo, puede suceder que un $c_A$-path set minimal $\sigma_{c_A}$ sea subconjunto propio de un $c'_A$-path set minimal $\sigma_{c'_A}$ (con $c_A \neq c'_A$), lo cual implica que $\sigma_{c_A} \cup \sigma_{c_B} \subset \sigma_{c'_A} \cup \sigma_{c_B}$. Por consiguiente, tomar la unión simple de los \textit{$c$-path sets minimales} puede introducir elementos globalmente no minimales, haciendo estrictamente necesario el operador externo $(\cdot)^{min}$:
     \[
         \pigp{G_{;}}^{min} = \left( \bigcup_{c \in \mathcal{C}_A \times \mathcal{C}_B} \pigp{\psi_c(G_{;})}^{min} \right)^{min}
     \] 
     
-    \textbf{Demostración para $c$-cut sets minimales:}
-    Tal como mostramos para los $c$-\psets, todo $c$-\pset\ minimal está formado por un $c_A$-\pset\ minimal en $G_A$ y un $c_B$-\pset\ minimal en $G_B$. Sabemos además que un $c$-\cset\ (minimal) debe interrumpir todos los $c$-\psets. Dada la topología de la composición en serie, todo $c_A$-\cset\ minimal (o $c_B$-\cset\ minimal) constituye directamente un $c$-\cset\ minimal de la composición, ya que interrumpir todos los caminos en $\psi_{c_A}(G_A)$ o bien todos los caminos en $\psi_{c_B}(G_B)$ es suficiente para interrumpir todos los caminos en $\psi_c(G_;)$, y al ser ${V_f}_A$ y ${V_f}_B$ disjuntos, no se generan inclusiones entre ambos conjuntos. Por lo tanto, los $c$-cut sets \textit{minimales} son exactamente la unión de los $c_A$-cut sets y $c_B$-cut sets \textit{minimales}:
+\textbf{Demostración para $c$-cut sets minimales:}
+    Tal como mostramos para los $c$-path sets, todo $c$-path set minimal está formado por un $c_A$-path set minimal en $G_A$ y un $c_B$-path set minimal en $G_B$. Por lo tanto, dada la simpleza de la estructura en serie, para interrumpir todos los $c$-path sets de $\psi_c(G_;)$ es suficiente interrumpir todos los caminos en $\psi_{c_A}(G_A)$ o bien todos los caminos en $\psi_{c_B}(G_B)$. Al tener ${V_f}_A \cap {V_f}_B = \emptyset$, un $c$-cut set minimal no puede combinar componentes de ambos subsistemas sin perder minimalidad ni generar inclusiones. En consecuencia, los $c$-cut sets \textit{minimales} son exactamente la unión de los de $\psi_{c_A}(G_A)$ y $\psi_{c_B}(G_B)$:
     \[
         \kutp{\psi_c(G_{;})}^{min} = \kutp{\psi_{c_A}(G_A)}^{min} \cup \kutp{\psi_{c_B}(G_B)}^{min}
     \]
         
     \textbf{Demostración para cut sets globales minimales:} 
-    Por definición, un \cset\ global en $G_{;}$ debe interrumpir todos los caminos a través de todos los colores. Como se desprende de la estructura en serie, esto equivale a interrumpir por completo a $G_A$ o bien a $G_B$. De manera análoga a la demostración para $c$-cut sets \textit{minimales}, y dado que ${V_f}_A \cap {V_f}_B = \emptyset$, los \textit{cut sets globales minimales} son exactamente la unión de los \textit{cut sets globales minimales} de $G_A$ y de $G_B$:
+    Por definición, un cut set global en $G_{;}$ debe interrumpir todos los caminos a través de todos los colores compuestos $(c_A, c_B) \in \mathcal{C}_A \times \mathcal{C}_B$. Dada la estructura serial, esto equivale a interrumpir por completo a $G_A$ o bien a $G_B$, ya que si permanecieran activos un $c_A$-path set en $G_A$ y un $c_B$-path set en $G_B$, su unión sería un $(c_A, c_B)$-path set en $G_{;}$. De manera análoga al caso anterior, como ${V_f}_A \cap {V_f}_B = \emptyset$, ningún cut set global minimal combina nodos de ambos subsistemas ni produce inclusiones entre ellos, resultando:
     \[
         \kutp{G_{;}}^{min} = \kutp{G_A}^{min} \cup \kutp{G_B}^{min}
     \]
 \end{proof}
 
+\subsection{Composicionalidad}
+Por último, abordamos la tercera propiedad planteada: la composicionalidad. A diferencia de lo demostrado en el capítulo anterior para los RBD --donde todo diagrama puede reconstruirse de forma exacta ($S' = S$) mediante composiciones en serie y en paralelo de RBD básicos--, al intentar trasladar esta construcción a los cRBD surge una limitación impuesta por la propia definición de los operadores. En particular, la composición en paralelo exige estrictamente que los conjuntos de colores sean disjuntos ($\mathcal{C}_A \cap \mathcal{C}_B = \emptyset$). Sin embargo, construir topologías con múltiples caminos requiere inevitablemente componer en paralelo, lo cual obliga a asignar colores distintos a cada rama incluso cuando el cRBD objetivo (o alguna de sus proyecciones) posee un único color. Esto hace imposible que una construcción iterativa reproduzca de manera exacta la función de coloreo original $\delta$.
+
+No obstante, esta discrepancia no se presenta a nivel topológico ni funcional, sino únicamente en los colores acumulados durante el proceso de composición iterativa. Por este motivo, introducimos a continuación una noción de equivalencia ($\cong$) que compara dos cRBD según su estructura topológica y su semántica global, abstrayéndose del coloreo particular. Aunque esto implica formular la composicionalidad en términos de equivalencia y no de igualdad estricta, la propiedad conserva su validez e interés, pues no existe pérdida de expresividad ni de información, ya que la única diferencia respecto de la igualdad radica en sortear el coloreo adicional que provoca la construcción iterativa. En síntesis, al preservar tanto la topología del grafo como los path sets globales minimales, ambas construcciones representan en esencia el mismo cRBD.
+
 \begin{definition}[Equivalencia de cRBDs]
-    Sean $S_1 = (G_1, \start_1, \nd_1, \delta_1)$ y $S_2 = (G_2, \start_2, \nd_2, \delta_2)$ dos cRBDs. Diremos que $S_1$ y $S_2$ son equivalentes, denotado como $S_1 \cong S_2$, si se satisfacen las siguientes condiciones estructurales y semánticas:
+    Sean $S_1 = (G_1, \start_1, \nd_1, \delta_1)$ y $S_2 = (G_2, \start_2, \nd_2, \delta_2)$ dos cRBD. Diremos que $S_1$ y $S_2$ son equivalentes, denotado como $S_1 \cong S_2$, si se satisfacen las siguientes condiciones estructurales y semánticas:
     \begin{enumerate}
         \item Existe una función biyectiva $f : V_1 \rightarrow V_2$ tal que:
         \begin{itemize}
             \item $f(\start_1) = \start_2$ y $f(\nd_1) = \nd_2$
             \item $(u,v) \in E_1 \iff (f(u), f(v)) \in E_2$
         \end{itemize}
-        \item $\pigp{G_2}^{min} = \{ f(\sigma) \mid \sigma \in \pigp{G_1}^{min} \}$, donde $f(\sigma)$ denota el \pset\ resultante de aplicar $f$ a cada vértice $v \in \sigma$.
+        \item $\pigp{G_2}^{min} = \{ f(\sigma) \mid \sigma \in \pigp{G_1}^{min} \}$, donde $f(\sigma)$ denota el path set resultante de aplicar $f$ a cada vértice $v \in \sigma$.
     \end{enumerate}
 \end{definition}
 
-Antes de avanzar con la siguiente proposición, necesitamos una definición adicional. Un \textit{cRBD básico} es un cRBD que contiene exactamente un componente funcional y un único color, es decir, su grafo subyacente es $G=(\{\start, v, \nd\}, \{(\start, v), (v,\nd)\})$ y $|\mathcal{C}| = 1$.
+Antes de avanzar con la última proposición, necesitamos una definición adicional, que tiene su equivalente en RBDs. Un \textit{cRBD básico} es un cRBD que contiene exactamente un componente funcional y un único color, es decir, su grafo subyacente es $G=(\{\start, v, \nd\}, \{(\start, v), (v,\nd)\})$ y $|\mathcal{C}| = 1$.
 
 \begin{proposition}
-    Todo cRBD puede construirse mediante composiciones en serie y en paralelo de cRBDs básicos.
+    Todo cRBD puede construirse, de manera equivalente, mediante composiciones en serie y en paralelo de cRBD básicos.
 \end{proposition}
 
 \begin{proof}
     Sea $S = \crbd$ un cRBD arbitrario y sea $\mathcal{C} = \{c_1, \dots, c_n\}$ su conjunto de colores. Para cada color $c_i$, extraemos su $c_i$-proyección $\psi_{c_i}(G)$, que por definición es un RBD.
     
-    Enfoquémonos en una proyección específica $\psi_{c_i}(G)$. Al tratarse de un DAG, existe un conjunto finito que reúne todos los caminos posibles desde $\start$ hasta $\nd$, el cual denotamos por $P_i = \{p_{i,1}, p_{i,2}, \dots, p_{i,k}\}$. 
-    Para cada camino $p_{i,j} = \start, v_1, \dots, v_m, \nd$, construimos su cRBD correspondiente mediante la composición en serie de cRBDs básicos (donde $S_{v_l}$ representa el cRBD básico formado por el nodo funcional $v_l$), asignando un color distinto a cada $S_{p_{i,j}}$:
+    Enfoquémonos en una proyección específica $\psi_{c_i}(G)$. Como sabemos que es un RBD, por Lema \ref{lem:descomposicion_caminos}, existe un conjunto finito que contiene todos los caminos posibles desde $\start$ hasta $\nd$, el cual denotamos por $P_i = \{p_{i,1}, p_{i,2}, \dots, p_{i,k_i}\}$. 
+    Para cada camino $p_{i,j} = \start, v_1, \dots, v_m, \nd$, construimos su cRBD correspondiente mediante la composición en serie de cRBD básicos (donde $S_{v_l}$ representa el cRBD básico formado por el nodo funcional $v_l$):
     \[
         S_{p_{i,j}} = S_{v_1} ; S_{v_2} ; \dots ; S_{v_m}
     \]
-    Coloreamos cada $S_{p_{i,j}}$ con un color único y distinto con el objetivo de habilitar la composición en paralelo (garantizando conjuntos de colores disjuntos entre todos los caminos). Luego, componemos en paralelo todos los caminos de la proyección:
+    Ahora, asignamos a cada $S_{p_{i,j}}$ un color único y distinto respecto de todos los caminos de todas las n proyecciones de $S$, garantizando conjuntos de colores disjuntos para habilitar las composiciones en paralelo ($S_{p_{i,j}}$ ya tiene un único color luego de la composición en serie de sus vértices, esto es simplemente renombrado del color para poder componer). Luego, componemos en paralelo todos los caminos de la proyección:
     \[
-        S_{comp_i} = S_{p_{i,1}} || S_{p_{i,2}} || \dots || S_{p_{i,k}}
+        S_{comp_i} = S_{p_{i,1}} || S_{p_{i,2}} || \dots || S_{p_{i,k_i}}
     \]
     
     A continuación, probaremos que esta construcción multicolor es equivalente al cRBD correspondiente a la $c_i$-proyección, es decir, $S_{comp_i} \cong S_{\psi_{c_i}(G)}$:
     \begin{enumerate}
         \item \textit{Topología:} La composición en paralelo de todos los caminos topológicos de un DAG reconstruye exactamente los nodos y las aristas del mismo. Por ende, el grafo subyacente de $S_{comp_i}$ coincide con el grafo subyacente de $S_{\psi_{c_i}(G)}$. Dado esto, basta con tomar $f = \mathrm{id}$.
-        \item \textit{Semántica:} En $S_{comp_i}$, cada rama paralela correspondiente a un camino $p_{i,j} \in P_i$ opera bajo un color estrictamente único. Por lo tanto, el único \pset\ minimal de cada rama $S_{p_{i,j}}$ está dado exactamente por los nodos funcionales de dicho camino: $\pigp{S_{p_{i,j}}}^{min} = \{ p_{i,j} \}$. Por las propiedades de la composición en paralelo, los \textit{path sets globales minimales} de $S_{comp_i}$ son los elementos minimales de la unión de los \psets\ minimales de sus ramas individuales:
+        \item \textit{Semántica:} En $S_{comp_i}$, cada rama paralela correspondiente a un camino $p_{i,j} \in P_i$ opera bajo un color estrictamente único. Por lo tanto, el único path set minimal de cada rama $S_{p_{i,j}}$ está dado exactamente por los nodos funcionales de dicho camino: $\pigp{S_{p_{i,j}}}^{min} = \{ p_{i,j} \}$. Por las propiedades de la composición en paralelo, los \textit{path sets globales minimales} de $S_{comp_i}$ son los elementos minimales de la unión de los path sets minimales de sus ramas individuales:
         \[
             \pigp{S_{comp_i}}^{min} = \left( \bigcup_{p_{i,j} \in P_i} \pigp{S_{p_{i,j}}}^{min} \right)^{min} = \left( \bigcup_{p_{i,j} \in P_i} \{ p_{i,j} \} \right)^{min} = (P_i)^{min}
         \]
-        Por otro lado, $S_{\psi_{c_i}(G)}$ es un cRBD monocromático cuyo conjunto completo de caminos topológicos es exactamente $P_i$. Por definición, sus \psets\ globales son todos los estados que contienen al menos un camino topológico completo:
+        Por otro lado, $S_{\psi_{c_i}(G)}$ es un cRBD de color único $c_i$ cuyo conjunto completo de caminos topológicos es exactamente $P_i$. Por definición, sus path sets globales son todos los estados que contienen al menos un camino topológico completo:
         \[
             \pigp{S_{\psi_{c_i}(G)}} = \{ \sigma \subseteq V_f \mid \exists p \in P_i : p \subseteq \sigma \}
         \]
-        Los \textit{path sets globales minimales} de $S_{\psi_{c_i}(G)}$ son precisamente aquellos caminos en $P_i$ que no contienen estrictamente a ningún otro camino de $P_i$, lo que filtra el conjunto exactamente a los elementos minimales de $P_i$:
-        \[
-            \pigp{S_{\psi_{c_i}(G)}}^{min} = (P_i)^{min}
-        \]
-        Dado que $f = \mathrm{id}$, ambas estructuras comparten el mismo dominio de nodos funcionales y concluimos que:
-        \[
-            \pigp{S_{comp_i}}^{min} = (P_i)^{min} = \pigp{S_{\psi_{c_i}(G)}}^{min}
-        \]
-    \end{enumerate}
-    Por la definición de equivalencia, al satisfacerse ambas condiciones, se tiene que $S_{comp_i} \cong S_{\psi_{c_i}(G)}$. Esta equivalencia nos permite sustituir la construcción multicolor $S_{comp_i}$ por la versión monocromática $S_{\psi_{c_i}(G)}$ en el paso final.
-    
-    Habiendo construido una estructura equivalente para cada proyección $S_{\psi_{c_1}(G)}, \dots, S_{\psi_{c_n}(G)}$, componemos en paralelo todos estos cRBDs de un solo color:
-    \[
-        S' = S_{\psi_{c_1}(G)} || S_{\psi_{c_2}(G)} || \dots || S_{\psi_{c_n}(G)}
-    \]
-    Dado que cada cRBD de proyección opera sobre un color $c_i \in \mathcal{C}$ distinto, la composición en paralelo es válida. Por definición de composición en paralelo, la unión de las topologías de todas las proyecciones reconstruye el grafo original $G$, y la unión de sus funciones de coloreo disjuntas reconstruye exactamente $\delta$. En consecuencia, $S' = S$, concluyendo la demostración.
-\end{proof}
-
-\begin{proposition}
-    Todo cRBD puede construirse, salvo equivalencia ($\cong$), mediante composiciones en serie y en paralelo de cRBDs básicos.
-\end{proposition}
-
-\begin{proof}
-    Sea $S = \crbd$ un cRBD arbitrario y sea $\mathcal{C} = \{c_1, \dots, c_n\}$ su conjunto de colores. Para cada color $c_i$, extraemos su $c_i$-proyección $\psi_{c_i}(G)$, que por definición es un RBD.
-    
-    Enfoquémonos en una proyección específica $\psi_{c_i}(G)$. Al tratarse de un DAG, existe un conjunto finito que reúne todos los caminos posibles desde $\start$ hasta $\nd$, el cual denotamos por $P_i = \{p_{i,1}, p_{i,2}, \dots, p_{i,k_i}\}$. 
-    Para cada camino $p_{i,j} = \start, v_1, \dots, v_m, \nd$, construimos su cRBD correspondiente mediante la composición en serie de cRBDs básicos (donde $S_{v_l}$ representa el cRBD básico formado por el nodo funcional $v_l$):
-    \[
-        S_{p_{i,j}} = S_{v_1} ; S_{v_2} ; \dots ; S_{v_m}
-    \]
-    Como cada cRBD básico posee un único color, la composición en serie $S_{p_{i,j}}$ resulta también en un cRBD monocromático. Elegimos los colores de los cRBD básicos de manera que cada $S_{p_{i,j}}$ posea un color único y distinto respecto de todos los demás caminos de todas las proyecciones ($1 \le i \le n$, $1 \le j \le k_i$), garantizando así conjuntos de colores disjuntos por pares para habilitar las composiciones en paralelo. Luego, componemos en paralelo todos los caminos de la proyección:
-    \[
-        S_{comp_i} = S_{p_{i,1}} || S_{p_{i,2}} || \dots || S_{p_{i,k_i}}
-    \]
-    
-    A continuación, probaremos que esta construcción multicolor es equivalente al cRBD monocromático correspondiente a la $c_i$-proyección, es decir, $S_{comp_i} \cong S_{\psi_{c_i}(G)}$:
-    \begin{enumerate}
-        \item \textit{Topología:} La composición en paralelo de todos los caminos topológicos de un DAG reconstruye exactamente los nodos y las aristas del mismo. Por ende, el grafo subyacente de $S_{comp_i}$ coincide con el grafo subyacente de $S_{\psi_{c_i}(G)}$. Dado esto, basta con tomar $f = \mathrm{id}$.
-        \item \textit{Semántica:} En $S_{comp_i}$, cada rama paralela correspondiente a un camino $p_{i,j} \in P_i$ opera bajo un color estrictamente único. Por lo tanto, el único \pset\ minimal de cada rama $S_{p_{i,j}}$ está dado exactamente por los nodos funcionales de dicho camino: $\pigp{S_{p_{i,j}}}^{min} = \{ p_{i,j} \}$. Por las propiedades de la composición en paralelo, los \textit{path sets globales minimales} de $S_{comp_i}$ son los elementos minimales de la unión de los \psets\ minimales de sus ramas individuales:
-        \[
-            \pigp{S_{comp_i}}^{min} = \left( \bigcup_{p_{i,j} \in P_i} \pigp{S_{p_{i,j}}}^{min} \right)^{min} = \left( \bigcup_{p_{i,j} \in P_i} \{ p_{i,j} \} \right)^{min} = (P_i)^{min}
-        \]
-        Por otro lado, $S_{\psi_{c_i}(G)}$ es un cRBD monocromático cuyo conjunto completo de caminos topológicos es exactamente $P_i$. Por definición, sus \psets\ globales son todos los estados que contienen al menos un camino topológico completo:
-        \[
-            \pigp{S_{\psi_{c_i}(G)}} = \{ \sigma \subseteq V_f \mid \exists p \in P_i : p \subseteq \sigma \}
-        \]
-        Los \textit{path sets globales minimales} de $S_{\psi_{c_i}(G)}$ son precisamente aquellos caminos en $P_i$ que no contienen estrictamente a ningún otro camino de $P_i$, lo que filtra el conjunto exactamente a los elementos minimales de $P_i$:
+        Los \textit{path sets globales minimales} de $S_{\psi_{c_i}(G)}$ son precisamente aquellos caminos en $P_i$ que no contienen estrictamente a ningún otro camino de $P_i$, lo que filtra el conjunto a los elementos minimales de $P_i$:
         \[
             \pigp{S_{\psi_{c_i}(G)}}^{min} = (P_i)^{min}
         \]
@@ -566,11 +549,11 @@ Antes de avanzar con la siguiente proposición, necesitamos una definición adic
     \end{enumerate}
     Por la definición de equivalencia, al satisfacerse ambas condiciones con $f = \mathrm{id}$, se tiene que $S_{comp_i} \cong S_{\psi_{c_i}(G)}$ para todo $i \in \{1, \dots, n\}$.
 
-    Habiendo construido cada $S_{comp_i}$ a partir de cRBDs básicos con conjuntos de colores disjuntos entre todas las proyecciones, observamos que la equivalencia con $f = \mathrm{id}$ se preserva bajo la composición en paralelo: topológicamente, sustituir cada $S_{comp_i}$ por $S_{\psi_{c_i}(G)}$ no altera los conjuntos de nodos ni de aristas unidos por el operador; semánticamente, por la proposición previa de composicionalidad en paralelo, los \textit{path sets globales minimales} de la composición dependen únicamente de las familias $\pigp{S_{comp_i}}^{min} = \pigp{S_{\psi_{c_i}(G)}}^{min}$. Esto nos permite sustituir cada construcción multicolor $S_{comp_i}$ por su versión monocromática $S_{\psi_{c_i}(G)}$ y obtener:
+    Al componer en paralelo los cRBD $S_{comp_1}, \dots, S_{comp_n}$, como cada $S_{comp_i}$ coincide con $S_{\psi_{c_i}(G)}$ en topología y en sus path sets globales minimales, la composición en paralelo preserva la equivalencia:
     \[
         S_{comp_1} || S_{comp_2} || \dots || S_{comp_n} \;\cong\; S_{\psi_{c_1}(G)} || S_{\psi_{c_2}(G)} || \dots || S_{\psi_{c_n}(G)} = S'
     \]
-    Dado que cada cRBD de proyección $S_{\psi_{c_i}(G)}$ opera sobre un color $c_i \in \mathcal{C}$ distinto, la composición en paralelo $S'$ es válida. Por definición de composición en paralelo, la unión de las topologías de todas las proyecciones reconstruye el grafo original $G$ (ya que $\delta(e) \neq \emptyset$ para toda arista $e \in E$), y la unión de sus funciones de coloreo disjuntas reconstruye exactamente $\delta$. En consecuencia, $S' = S$, lo que demuestra que
+    Dado que cada proyección opera sobre un color $c_i \in \mathcal{C}$ distinto, la composición $S'$ es válida. Por definición de composición en paralelo, la unión de todas las proyecciones reconstruye el grafo original $G$, y la unión de sus funciones de coloreo disjuntas reconstruye exactamente $\delta$. En consecuencia, $S' = S$, lo que demuestra que:
     \[
         S_{comp_1} || S_{comp_2} || \dots || S_{comp_n} \;\cong\; S
     \]
