@@ -337,59 +337,76 @@ class CRBD(RBD):
         return "\n".join(lines)
 
     def draw(self, filename="crbd_diagram", view=True):
-        """
-        Generates and displays a visual representation of the cRBD using Graphviz.
-        Delegates ranking and topological sorting to Graphviz's native Sugiyama 
-        algorithm for a much cleaner and readable layout.
-        """
-        try:
-            import graphviz
-        except ImportError:
-            raise ImportError("The 'graphviz' package is required. Run: pip install graphviz")
+            """
+            Generates and displays a visual representation of the cRBD using Graphviz.
+            Delegates ranking and topological sorting to Graphviz's native Sugiyama
+            algorithm for a much cleaner and readable layout.
+            """
+            try:
+                import graphviz
+            except ImportError:
+                raise ImportError("The 'graphviz' package is required. Run: pip install graphviz")
 
-        dot = graphviz.Digraph(comment='Colored Reliability Block Diagram')
-        
-        # Global spacing adjustments
-        dot.attr(rankdir='LR', ranksep='0.6', nodesep='0.5', splines='true') 
-        dot.attr('node', fontname='Helvetica', fontsize='12', margin='0.1')
-        # dot.attr('edge', fontname='Helvetica', fontsize='9', labelfontname='Helvetica', labelfontsize='9')
-        dot.attr('edge', fontname='Helvetica', fontsize='13', labelfontname='Helvetica', labelfontsize='13')
+            dot = graphviz.Digraph(comment='Colored Reliability Block Diagram')
 
-        # Add START and END explicitly at the absolute extremes
-        with dot.subgraph() as s:
-            s.attr(rank='source')
-            s.node(self.start.id, self.start.id, shape='ellipse', style='filled', fillcolor='lightgray')
-            
-        with dot.subgraph() as s:
-            s.attr(rank='sink')
-            s.node(self.end.id, self.end.id, shape='ellipse', style='filled', fillcolor='lightgray')
+            # Global spacing and font size adjustments
+            edge_fontsize = '32'
+            dot.attr(rankdir='LR', ranksep='0.6', nodesep='1.5', splines='true', pad='0.3')
+            dot.attr('node', fontname='Helvetica', fontsize='40', margin='0.2')
+            dot.attr(
+                'edge',
+                fontname='Helvetica',
+                fontsize=edge_fontsize,
+                labelfontname='Helvetica',
+                labelfontsize=edge_fontsize
+            )
 
-        # Add all other functional nodes (Graphviz calculates optimal depths automatically)
-        for node in self.nodes:
-            if node not in (self.start, self.end):
-                color = 'lightblue' if node.is_up else 'salmon'
-                dot.node(node.id, node.id, shape='box', style='filled', fillcolor=color)
+            # Add START and END explicitly at the absolute extremes (smaller font than functional blocks)
+            with dot.subgraph() as s:
+                s.attr(rank='source')
+                s.node(self.start.id, self.start.id, shape='ellipse', style='filled',
+                    fillcolor='lightgray', fontsize='24', width='1.6', height='0.9', penwidth='1.6')
 
-        # Add directed edges keeping your exact label logic and mutual cycle detection
-        for u, v in self.edges:
-            edge_colors = self.coloring.get((u, v), set())
-            label_text = str(edge_colors) if edge_colors else ""
-            
-            # Logical detection of mutual cycles
-            if (v, u) in self.edges:
-                # Push the label towards the source node (u).
-                # labeldistance moves the label slightly away from the node so it doesn't overlap.
-                dot.edge(u.id, v.id, taillabel=label_text, labeldistance='2.5', minlen='2')
-            else:
-                # Normal behavior for edges without cycles (centered label)
-                dot.edge(u.id, v.id, label=label_text, minlen='2')
+            with dot.subgraph() as s:
+                s.attr(rank='sink')
+                s.node(self.end.id, self.end.id, shape='ellipse', style='filled',
+                    fillcolor='lightgray', fontsize='24', width='1.6', height='0.9', penwidth='1.6')
 
-        # Render the graph
-        os.makedirs("diagrams", exist_ok=True)
-        safe_filename = os.path.basename(filename)
-        filepath = os.path.join("diagrams", safe_filename)
+            # Functional nodes (inherit the global node fontsize)
+            for node in self.nodes:
+                if node not in (self.start, self.end):
+                    color = 'lightblue' if node.is_up else 'salmon'
+                    dot.node(
+                        node.id, node.id,
+                        shape='box', style='filled', fillcolor=color,
+                        width='2.0', height='0.9',
+                        margin='0.35,0.25', penwidth='1.6'
+                    )
 
-        try:
-            dot.render(filepath, format='pdf', view=view, cleanup=True)
-        except Exception as e:
-            print(f"Error rendering graph. Details: {e}")
+            # Directed edges with mutual cycle detection
+            for u, v in self.edges:
+                edge_colors = self.coloring.get((u, v), set())
+                label_text = str(edge_colors) if edge_colors else ""
+
+                if (v, u) in self.edges:
+                    # labeldistance='6.0' (~60 pt) places the label about 1/4 along the edge;
+                    # labelangle='15' keeps it from drifting too far vertically from its arrow.
+                    dot.edge(
+                        u.id, v.id,
+                        taillabel=label_text,
+                        labeldistance='6.0',
+                        labelangle='15',
+                        minlen='2'
+                    )
+                else:
+                    dot.edge(u.id, v.id, label=label_text)
+
+            # Render the graph
+            os.makedirs("diagrams", exist_ok=True)
+            safe_filename = os.path.basename(filename)
+            filepath = os.path.join("diagrams", safe_filename)
+
+            try:
+                dot.render(filepath, format='pdf', view=view, cleanup=True)
+            except Exception as e:
+                print(f"Error rendering graph. Details: {e}")
