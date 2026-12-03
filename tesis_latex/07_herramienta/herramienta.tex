@@ -1,26 +1,156 @@
 \chapter{Diseño e Implementación de la Herramienta}
 \label{chapter:herramienta}
 
-\section{Arquitectura general y flujo de procesamiento}
+Una vez desarrollado el marco teórico --tanto el formalismo de RBD y cRBD como su traducción a fórmulas booleanas para el cálculo de la \textit{unreliability} mediante WMC--, en este capítulo se presenta la herramienta implementada en el lenguaje Python~\citep{vanrossum2009python} como parte de este trabajo. A partir de un archivo de texto plano que define uno o más modelos (RBD o cRBD) junto con una expresión de composición $e$, y dado un tiempo de misión $t$, la herramienta construye el diagrama resultante, genera su visualización gráfica mediante Graphviz~\citep{gansner2000graphviz}, codifica el modelo en fórmula booleana en CNF en formato DIMACS e invoca internamente al solver GPMC~\citep{hashimoto2021gpmc} para obtener la probabilidad de fallo antes del tiempo $t$. Cabe destacar que todos los diagramas presentados a lo largo de esta tesis fueron generados con esta misma herramienta.
+
+En la \autoref{sec:tool_arquitectura} se describe la arquitectura modular en Python y el flujo de procesamiento completo, desde el análisis del archivo de entrada hasta la obtención del resultado. En la \autoref{sec:tool_parser} se detalla el formato de especificación de modelos y el lenguaje de expresiones empleado para componer sistemas. Finalmente, en la \autoref{sec:tool_uso} se explica el modo de uso: se indican los requisitos del entorno, la ejecución por línea de comandos y las salidas producidas.
+
+\section{Arquitectura y Pipeline de Procesamiento}
 \label{sec:tool_arquitectura}
-\completar{Visión general del pipeline en Python desde el archivo de entrada hasta el cálculo de confiabilidad.}
 
-\section{Especificación y lectura de modelos}
+La herramienta está organizada en cuatro módulos principales dentro del directorio \texttt{src/}, acompañados por el ejecutable precompilado del solver GPMC en \texttt{./solvers/gpmc}:
+
+\begin{itemize}
+    \item \texttt{rbd.py}: define las clases \texttt{Node} y \texttt{RBD}. \texttt{Node} encapsula el identificador del componente, si es funcional o estructural, su tasa de fallo $\lambda$ y el cálculo de los pesos exponenciales $F_v(t)$ y $R_v(t)$. \texttt{RBD} modela el grafo dirigido y valida automáticamente, al momento de instanciarse, que la topología sea un DAG y que \start\ y \nd\ sean fuente y sumidero. Además, implementa la sobrecarga de operadores para composición paralela (\texttt{//}) y en serie (\texttt{\textgreater{}\textgreater}), las dos codificaciones a fórmula CNF en DIMACS y el graficado.
+    \item \texttt{crbd.py}: La clase \texttt{CRBD} hereda de la clase \texttt{RBD}, incorporando el conjunto de colores y la función de coloreo sobre aristas. Sobrescribe la validación para comprobar que cada $c$-proyección constituya un RBD válido, extiende los operadores \texttt{//} (exigiendo colores disjuntos) y \texttt{\textgreater{}\textgreater} (generando colores compuestos en forma de tuplas), y adapta tanto las traducciones a fórmula CNF como la visualización.
+    \item \texttt{parser.py}: implementa la clase \texttt{CRBDParser}, responsable de analizar el archivo de entrada, instanciar cada sistema declarado y evaluar la expresión de composición final.
+    \item \texttt{wmc\_crbd.py}: archivo principal. Actúa como punto de entrada por línea de comandos, coordinando el análisis, la generación del diagrama, la escritura de la fórmula lógica y la invocación al solver.
+\end{itemize}
+
+A partir de estos módulos, cada ejecución atraviesa un \textit{pipeline} de cuatro etapas secuenciales:
+
+\begin{enumerate}
+    \item \textbf{Lectura, validación y composición:} \texttt{CRBDParser} lee los bloques de definición del archivo de texto, crea cada objeto \texttt{RBD} o \texttt{CRBD} ejecutando sus validaciones estructurales y evalúa la expresión del bloque \texttt{@EXP}. Gracias a la sobrecarga de los operadores \texttt{//} y \texttt{\textgreater{}\textgreater}, la expresión produce directamente la instancia del sistema compuesto final (respetando las restricciones de cada operador).
+
+    \item \textbf{Generación automática del diagrama:} sobre el modelo resultante se invoca el método \texttt{draw()}, que construye el grafo en Graphviz con disposición de izquierda a derecha, fijando \start\ y \nd\ en los extremos y distinguiendo los nodos estructurales de los funcionales. El gráfico se renderiza automáticamente en formato PDF dentro de \texttt{./diagrams/}.
+
+    \item \textbf{Codificación a formato DIMACS MCC2021:} según se solicite o no optimización, la herramienta traduce el diagrama a una fórmula CNF mediante alguno de los dos métodos desarrollados en el \autoref{chapter:wmc}: la enumeración de caminos, por defecto, o la codificación optimizada basada en Tseitin, habilitada con la flag \texttt{-{}-o}. La fórmula se guarda en un archivo \texttt{.wcnf} dentro de \texttt{./wmc\_files/} siguiendo el formato DIMACS extendido de la \textit{Model Counting Competition 2021} (MCC2021)~\citep{fichte2021mcc}, aceptado por GPMC.
+
+    \item \textbf{Invocación al solver y extracción de salida:} por último, \texttt{wmc\_crbd.py} ejecuta el binario interno mediante el comando \texttt{./solvers/gpmc --mode wmc <archivo.wcnf>}. Captura la salida estándar del solver, la muestra en consola y extrae el resultado exacto de la línea encabezada por \texttt{c s exact arb prec-sci}, reportando finalmente el valor de \textit{unreliability} del sistema para el tiempo $t$.
+\end{enumerate}
+
+\section{Especificación de modelos}
 \label{sec:tool_parser}
-\completar{Formato de representación de la topología (nodos, aristas coloreadas, tasas de falla $\lambda$ y tiempo de misión $t$).}
 
-\section{Generación de fórmulas lógicas y formato DIMACS WCNF}
-\label{sec:tool_wcnf}
-\completar{Implementación del método \texttt{to\_logic\_formula}, mapeo de identificadores de variables y escritura de cláusulas y pesos.}
+Los modelos se especifican en archivos de texto plano estructurados por secciones. El parser ignora líneas vacías y comentarios iniciados con \texttt{\#}. Un mismo archivo puede declarar uno o varios sistemas y debe cerrar obligatoriamente con una sección \texttt{@EXP}.
 
-\section{Integración con el solver GPMC y evaluación}
-\label{sec:tool_gpmc}
-\completar{Invocación del solver exacto GPMC, parseo de la salida y cómputo de la probabilidad final.}
+Cada bloque de definición de un sistema comienza con la declaración 
 
-\section{Visualización automática mediante Graphviz}
-\label{sec:tool_graphviz}
-\completar{Generación automática de diagramas topológicos en lenguaje DOT para RBDs y cRBDs.}
+\noindent \texttt{NAME = <identificador>}, seguida de tres secciones obligatorias:
+
+\begin{itemize}
+    \item \textbf{\texttt{@SYSTEM}:} indica el tipo de diagrama mediante \texttt{TYPE = RBD} o \texttt{TYPE = cRBD}.
+    \item \textbf{\texttt{@NODES}:} declara un nodo por línea. Los componentes funcionales requieren exactamente dos campos (\texttt{id, lambda}), donde \texttt{lambda} es la tasa de fallo exponencial $\lambda_v$. Los nodos estructurales \start\ y \nd\ requieren un tercer campo o bandera no funcional (\texttt{id, 0, nf}, admitiendo también variantes como \texttt{nonf}, \texttt{notf}, \texttt{false} o \texttt{n}). La tasa de fallo \texttt{0} para estos nodos estructurales no incide en el cálculo y solo satisface la sintaxis del parser. Se aceptan alias como \texttt{s}, \texttt{start}, \texttt{inicio} o \texttt{source} para \start, y \texttt{e}, \texttt{end}, \texttt{final} o \texttt{sink} para \nd.
+    \item \textbf{\texttt{@TOPOLOGY}:} lista las aristas dirigidas del grafo sobre nodos previamente declarados en \texttt{@NODES}. En un RBD cada línea tiene la forma \texttt{u -> v}; en un cRBD se añaden los colores tras dos puntos (\texttt{u -> v : color1, color2}), admitiendo también colores compuestos en forma de tuplas como \texttt{(rojo, amarillo)}.
+\end{itemize}
+
+\subsection*{Lenguaje de expresiones (\texttt{@EXP})}
+
+La sección final \texttt{@EXP} implementa un lenguaje específico de dominio (DSL) muy simple que permite componer los sistemas declarados referenciándolos por su \texttt{NAME}. Dispone únicamente de los dos operadores definidos en la Parte~I, junto con paréntesis para agrupar precedencias:
+
+\begin{itemize}
+    \item \texttt{\textgreater{}\textgreater}: composición en serie.
+    \item \texttt{//}: composición en paralelo.
+\end{itemize}
+
+Cuando el archivo contiene un único sistema, la sección \texttt{@EXP} simplemente incluye su nombre. El siguiente texto ilustra un archivo completo que define los satélites del ejemplo usado en el capítulo de cRBDs (\ref{fig:sat_parallel}) y los compone en paralelo.
+
+\begin{lstlisting}[title={Ejemplo de especificación de un cRBD compuesto en paralelo.}, basicstyle=\ttfamily\small, frame=single]
+NAME = sateliteA
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+camaraA, 0.0001
+laserA, 0.0001
+laserB, 0.0001
+antenaB, 0.001
+antenaA, 0.001
+
+@TOPOLOGY
+s -> camaraA: rojo
+camaraA -> laserA: rojo
+camaraA -> antenaA: rojo
+antenaA -> e: rojo
+laserA -> laserB: rojo
+laserB -> antenaB: rojo
+antenaB -> e: rojo
+
+NAME = sateliteB
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+cameraB, 0.0001
+laserB, 0.0001
+laserA, 0.0001
+antenaA, 0.001
+antenaB, 0.001
+
+@TOPOLOGY
+s -> cameraB: azul
+cameraB -> laserB: azul
+cameraB -> antenaB: azul
+antenaA -> e: azul
+laserB -> laserA: azul
+laserA -> antenaA: azul
+antenaB -> e: azul
+
+@EXP
+sateliteA // sateliteB
+\end{lstlisting}
 
 \section{Modo de uso}
 \label{sec:tool_uso}
-\completar{Requisitos del entorno, interfaz de línea de comandos (\texttt{python3 src/wmc\_crbd.py <filepath> <mission\_time>}) y formato de salida.}
+
+El código fuente de la herramienta, junto con ejemplos listos para ejecutar, se encuentra disponible públicamente en GitHub:
+\begin{center}
+    \url{https://github.com/aFerrero9/cRBDs}
+\end{center}
+
+\subsection*{Requisitos del entorno}
+
+Para ejecutar la herramienta se requiere únicamente:
+\begin{itemize}
+    \item \textbf{Python 3.x.}
+    \item \textbf{Graphviz:} tanto la librería de Python (\texttt{pip install graphviz}) como el binario del sistema, necesarios para renderizar los diagramas en PDF.
+\end{itemize}
+
+El binario del solver GPMC ya se incluye integrado en el repositorio (\texttt{./solvers/gpmc}), por lo que no es necesario instalar ni compilar dependencias externas de WMC: basta con clonar el repositorio.
+
+\subsection*{Ejecución y salidas}
+
+El script principal debe ejecutarse desde el directorio raíz del repositorio para que las rutas relativas de entrada y salida se resuelvan correctamente. La sintaxis por línea de comandos es:
+
+\begin{verbatim}
+python3 src/wmc_crbd.py <filepath> <mission_time> [--o]
+\end{verbatim}
+
+donde los argumentos corresponden a:
+\begin{itemize}
+    \item \texttt{filepath}: ruta al archivo \texttt{.txt} con la especificación del sistema.
+    \item \texttt{mission\_time}: valor numérico ($t \ge 0$) correspondiente al tiempo de misión utilizado en $F_v(t) = 1 - e^{-\lambda_v t}$.
+    \item \texttt{-{}-o} \textit{(opcional)}: activa la codificación optimizada basada en Tseitin. Se recomienda para sistemas grandes o altamente redundantes para evitar saturación de memoria que genera la explosión de caminos.
+\end{itemize}
+
+Por ejemplo, para evaluar el archivo de satélites en un tiempo de misión $t = 100$ utilizando la codificación optimizada, se ejecuta:
+
+\begin{verbatim}
+python3 src/wmc_crbd.py crbd_examples/satellites.txt 100 --o
+\end{verbatim}
+
+Al finalizar la ejecución, la herramienta produce tres salidas:
+
+\noindent \textbf{Diagrama visual:} archivo PDF del grafo compuesto guardado en 
+
+\texttt{./diagrams/<nombre>.pdf}. 
+
+\noindent \textbf{Archivo WCNF:} fórmula lógica en formato DIMACS MCC2021 guardada en \texttt{./wmc\_files/<nombre>.wcnf}.
+
+\noindent \textbf{Salida por terminal:} Output crudo de GPMC seguido de la probabilidad exacta de fallo (\texttt{unreliability}) calculada para el tiempo de misión indicado.

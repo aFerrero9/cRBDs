@@ -1,14 +1,288 @@
-\chapter{Codificación Lógica en Términos de WMC}
+\chapter{WMC -- Codificación Lógica}
 \label{chapter:wmc}
+En esta segunda parte del trabajo, se estudiará cómo es posible capitalizar las ventajas del WMC (Weighted Model Counting)--Conteo de Modelos Ponderado-- para calcular la probabilidad de fallo del sistema (\textit{unreliability}). Esta parte del trabajo está fuertemente inspirada en el paper \cite{garagiola2024coyan}, que utiliza WMC para computar la probabilidad de fallo de los Árboles de Falla (FTs), y demuestra que el cálculo es exactamente el unreliability real del sistema. En resumen, se codificará el RBD o cRBD en una fórmula de lógica proposicional $\phi$ en CNF que representa la falla del sistema, para luego evaluarla mediante un solver de WMC y obtener así la \textit{unreliability} del modelo.
 
-\section{Conteo de Modelos Ponderado (WMC)}
-\label{sec:wmc_definicion}
-\completar{Definición formal del problema SAT, CNF, WCNF y cálculo de probabilidades exactas mediante WMC.}
+En \ref{sec:wmc_prelim} se establecerán las bases formales, para definir qué es WMC, SAT-CNF, asignación de probabilidades de fallo a componentes del sistema. En \ref{sec:wmc_argumentacion} se justificará por qué WMC calcula la probabilidad de fallo en este contexto. Por último, en \ref{sec:wmc_caminos} se explicará la forma más directa y simple en la que se puede codificar un sistema junto a un ejemplo, mientras que en \ref{sec:wmc_tseitin} se presentará una optimización del método que escala mucho mejor a grandes modelos, dado que la primera se luce por su simpleza pero crece exponencialmente, puesto que depende de la cantidad de caminos en el grafo.
 
-\section{Traducción basada en caminos}
+\section{Preliminares}
+\label{sec:wmc_prelim}
+Antes de detallar cómo traducir un RBD o un cRBD a una fórmula booleana y justificar por qué el WMC permite obtener su probabilidad de fallo, introduciremos las nociones básicas de lógica proposicional, satisfacibilidad (SAT), Conteo de Modelos Ponderado (WMC) y modelado probabilístico de componentes.
+
+\subsection*{Lógica proposicional, SAT y CNF}
+
+En lógica proposicional trabajamos con fórmulas booleanas construidas a partir de variables proposicionales y conectivos lógicos estándar ($\neg$, $\land$, $\lor$). Dada una fórmula proposicional $\phi$, denotamos por $\mathrm{Var}(\phi)$ al conjunto finito de variables proposicionales que aparecen en $\phi$, y por
+\[
+    \mathrm{Lit}(\phi) = \mathrm{Var}(\phi) \cup \{ \neg x \mid x \in \mathrm{Var}(\phi) \}
+\]
+al conjunto de sus posibles \textit{literales}. Un literal puede ser positivo ($x$) o negativo ($\neg x$).
+
+Una \textit{cláusula} es una disyunción de literales, es decir, una expresión de la forma $(\ell_1 \lor \ell_2 \lor \dots \lor \ell_k)$ con $\ell_i \in \mathrm{Lit}(\phi)$. Decimos que una fórmula $\phi$ está en \textit{Forma Normal Conjuntiva} (\textit{Conjunctive Normal Form}, CNF) si es una conjunción de cláusulas:
+\[
+    \phi = C_1 \land C_2 \land \dots \land C_m
+\]
+donde cada $C_j$ es una cláusula. Toda fórmula proposicional admite una representación en CNF, y este formato es el estándar de entrada para la gran mayoría de los solvers modernos.
+
+Para evaluar el valor de verdad de una fórmula definimos una \textit{interpretación} como una función $I : \mathrm{Var}(\phi) \rightarrow \{0, 1\}$, que asigna a cada variable un valor booleano (falso o verdadero). Esta función se extiende recursivamente a fórmulas compuestas de la siguiente manera:
+\begin{itemize}
+    \item $I(\neg \psi) = 1$ si y solo si $I(\psi) = 0$,
+    \item $I(\psi_1 \land \psi_2) = 1$ si y solo si $I(\psi_1) = 1$ y $I(\psi_2) = 1$,
+    \item $I(\psi_1 \lor \psi_2) = 1$ si y solo si $I(\psi_1) = 1$ ó $I(\psi_2) = 1$.
+\end{itemize}
+Diremos que una interpretación $I$ \textit{satisface} a $\phi$ (o que $I$ es un \textit{modelo} de $\phi$), lo cual denotamos como $I \models \phi$, cuando $I(\phi) = 1$. Una fórmula $\phi$ es \textit{satisfacible} si existe al menos una interpretación que la satisface. El problema de decisión conocido como \textit{SAT} consiste precisamente en determinar si una fórmula proposicional dada (usualmente en CNF) es satisfacible.
+
+Denotamos mediante $\mathrm{Mod}(\phi) = \{ I \mid I \models \phi \}$ al conjunto de todos los modelos de $\phi$.
+
+\subsection*{Conteo de Modelos Ponderado (WMC)}
+
+Una extensión natural del problema SAT es el \textit{Conteo de Modelos} (\textit{Model Counting}), conocido comúnmente como \#SAT. Mientras que SAT únicamente pregunta si existe al menos una interpretación que satisface a $\phi$, el objetivo de \#SAT es determinar exactamente cuántos modelos tiene la fórmula, es decir, calcular la cardinalidad $|\mathrm{Mod}(\phi)|$.
+
+El \textit{Conteo de Modelos Ponderado} (\textit{Weighted Model Counting}, WMC) generaliza a \#SAT asignando un peso numérico a cada literal, de modo que cada modelo de $\phi$ contribuye a la suma total con un peso propio en lugar de contar simplemente como $1$. Para ello se introduce una \textit{función de pesos sobre literales} $w : \mathrm{Lit}(\phi) \rightarrow \mathbb{R}$ (en contextos probabilísticos suele restringirse al intervalo $[0, 1]$), que asigna un peso tanto a cada variable en su forma positiva como a su negación. Formalmente, definimos WMC siguiendo la presentación de \cite{garagiola2024coyan}:
+
+\begin{definition}[Conteo de Modelos Ponderado (WMC)]
+    Dada una fórmula proposicional $\phi$ y una función de pesos sobre literales $w : \mathrm{Lit}(\phi) \rightarrow \mathbb{R}$, el \textit{conteo de modelos ponderado} de $\phi$ respecto de $w$ se define como:
+    \[
+        \mathrm{WMC}_w(\phi) = \sum_{I \in \mathrm{Mod}(\phi)} W_w(I)
+    \]
+    donde el peso de cada modelo $I \in \mathrm{Mod}(\phi)$ está dado por:
+    \[
+        W_w(I) = \prod_{I(x) = 1} w(x) \cdot \prod_{I(x) = 0} w(\neg x)
+    \]
+\end{definition}
+
+Notemos que si $w(\ell) = 1$ para todo literal $\ell \in \mathrm{Lit}(\phi)$, entonces $W_w(I) = 1$ para todo modelo $I$, que es como caso particular el conteo clásico $\mathrm{WMC}_w(\phi) = |\mathrm{Mod}(\phi)|$. Por otro lado, en la literatura de WMC suelen distinguirse dos tipos particulares de asignaciones para una variable $x \in \mathrm{Var}(\phi)$: hablamos de \textit{pesos normales} cuando $w(x) + w(\neg x) = 1$, y de \textit{pesos indiferentes} cuando $w(x) = w(\neg x) = 1$. Esta distinción será especialmente útil en la \autoref{sec:wmc_tseitin}, al introducir variables auxiliares en la transformación basada en Tseitin.
+
+Desde el punto de vista computacional, calcular el conteo de modelos (y su variante ponderada) sobre fórmulas en CNF es un problema \#P-completo \citep{valiant1979complexity}. Esta es la razón por la que los solvers de WMC toman como entrada fórmulas en CNF expresadas en el formato estándar DIMACS \citep{dimacs_cnf}.
+
+\subsection*{Asignación de probabilidades de fallo a los componentes}
+
+En la Parte~I nos enfocamos en un análisis cualitativo de los RBD y los cRBD a través de sus path sets y cut sets. Para realizar ahora un análisis cuantitativo y calcular la \textit{unreliability} del sistema, es necesario asociar una probabilidad de fallo a cada componente funcional $v \in V_f$.
+
+Al igual que en el análisis de los FT \citep{garagiola2024coyan}, estas probabilidades pueden venir directamente de un valor discreto fijo por componente, o bien de una distribución continua que modela el tiempo hasta el fallo del componente. En este trabajo adoptamos el segundo enfoque y fijamos un \textit{tiempo de misión} $t \ge 0$ sobre el cual queremos evaluar el sistema.
+
+En particular, modelamos el tiempo hasta el fallo de cada componente funcional $v \in V_f$ mediante una variable aleatoria continua $X_v$ con \textit{distribución exponencial} de parámetro $\lambda_v > 0$, denotado $X_v \sim \mathrm{Exp}(\lambda_v)$. El parámetro $\lambda_v$ representa la \textit{tasa de fallo} constante del componente (por unidad de tiempo). El uso de esta distribución es el estándar en ingeniería de confiabilidad para modelar componentes durante su vida útil, debido al balance entre simpleza y fidelidad que sostiene la exponencial.
+
+Para un tiempo de misión $t \ge 0$, la probabilidad de que el componente $v$ falle antes o exactamente en el instante $t$ (su \textit{unreliability} en tiempo $t$) viene dada por la función de distribución acumulada de la distribución exponencial:
+\[
+    F_v(t) = P(X_v \le t) = 1 - e^{-\lambda_v t}
+\]
+Complementariamente, la probabilidad de que el componente sobreviva más allá del tiempo de misión $t$ (su \textit{reliability} o confiabilidad en tiempo $t$) es:
+\[
+    R_v(t) = P(X_v > t) = 1 - F_v(t) = e^{-\lambda_v t}
+\]
+Al tratarse de una distribución continua, $P(X_v = t) = 0$, por lo que $P(X_v < t)$ y $P(X_v \le t)$ coinciden.
+
+Por último, dos consideraciones probabilísticas fundamentales sobre el sistema que utilizaremos en lo que sigue:
+\begin{itemize}
+    \item Independencia entre componentes: asumimos que los fallos de los componentes funcionales son independientes entre sí (es decir, las variables aleatorias $\{X_v\}_{v \in V_f}$ son mutuamente independientes). El fallo de un componente no altera la probabilidad de fallo de ningún otro. Esto nos permite calcular la probabilidad conjunta de cualquier configuración específica de estados de los componentes como el producto de sus probabilidades individuales.
+    \item Escenarios excluyentes: un \textit{escenario} (configuración completa del sistema al instante $t$), especifica, para cada componente $v \in V_f$, si se encuentra en falla o en funcionamiento. Como dos escenarios distintos difieren en el estado de al menos un componente, no pueden ocurrir de forma simultánea: son eventos \textit{mutuamente excluyentes} (disjuntos). En consecuencia, la probabilidad de que ocurra alguno entre varios escenarios distintos es exactamente la suma de sus probabilidades individuales ($P(A \cup B) = P(A) + P(B)$ para eventos disjuntos $A$ y $B$). Relacionándolo con WMC, una interpretación es un escenario.
+\end{itemize}
+
+\section{WMC: Probabilidad de Fallo}
+\label{sec:wmc_argumentacion}
+
+Una vez establecidas las bases teóricas, veamos ahora por qué el conteo de modelos ponderado nos permite obtener de manera exacta la probabilidad de fallo (\textit{unreliability}) de un sistema. Esta idea retoma el resultado central demostrado para árboles de falla en \cite{garagiola2024coyan}, trasladado aquí al contexto de los RBD y los cRBD.
+
+Supongamos que contamos con un sistema $S$ (modelado como un RBD o un cRBD) con conjunto de componentes funcionales $V_f$, y que fijamos un tiempo de misión $t \ge 0$. Asociamos a cada componente $v \in V_f$ una variable proposicional $x_v$, con la siguiente convención semántica: para una interpretación $I$, $I(x_v) = 1$ indica que el componente $v$ falló antes o en el instante $t$, mientras que $I(x_v) = 0$ indica que el componente continúa funcionando.
+
+Supongamos además que tenemos una fórmula proposicional $\phi$, construida sobre las variables $\{x_v \mid v \in V_f\}$, que caracteriza la falla del sistema $S$. Es decir, una interpretación $I$ satisface a $\phi$ si y solo si la configuración de componentes representada por $I$ provoca la falla global del sistema. En las secciones siguientes veremos cómo construir esta fórmula a partir de la estructura del diagrama.
+
+A continuación, definimos la función de pesos sobre literales $w_t : \mathrm{Lit}(\phi) \rightarrow [0, 1]$ para el tiempo de misión $t$. Para cada componente $v \in V_f$, asignamos al literal positivo su probabilidad de fallo y al literal negativo su probabilidad de supervivencia:
+\[
+    w_t(x_v) = F_v(t) = 1 - e^{-\lambda_v t}
+    \qquad \text{y} \qquad
+    w_t(\neg x_v) = R_v(t) = 1 - F_v(t) = e^{-\lambda_v t}
+\]
+Notemos que se trata de pesos normales, ya que $w_t(x_v) + w_t(\neg x_v) = 1$ para todo $v \in V_f$.
+
+Con esta asignación, la conexión entre el cálculo probabilístico y la definición de WMC se visualiza en dos pasos, apoyados en las dos consideraciones probabilísticas de los preliminares y basándose en la prueba en COYAN:
+
+\begin{enumerate}
+    \item El peso de un modelo es la probabilidad de ese escenario: cada modelo $I \in \mathrm{Mod}(\phi)$ fija un escenario completo del sistema al instante $t$, indicando exactamente qué componentes fallaron (aquellos con $I(x_v) = 1$) y cuáles sobrevivieron (aquellos con $I(x_v) = 0$). Como asumimos que los fallos de los componentes son independientes entre sí, la probabilidad $P_t(I)$ de que ocurra exactamente el escenario $I$ es el producto de las probabilidades individuales del estado de cada componente:
+    \[
+        P_t(I) = \prod_{I(x_v) = 1} F_v(t) \cdot \prod_{I(x_v) = 0} R_v(t)
+               = \prod_{I(x_v) = 1} w_t(x_v) \cdot \prod_{I(x_v) = 0} w_t(\neg x_v)
+               = W_{w_t}(I)
+    \]
+    De este modo, el peso $W_{w_t}(I)$ que WMC le asigna a cada modelo coincide exactamente con la probabilidad de ese escenario.
+
+    \item La suma de los pesos de los modelos es la probabilidad de fallo del sistema: el sistema $S$ falla dentro del tiempo de misión $t$ si ocurre alguno de los escenarios que satisfacen $\phi$, es decir, algún modelo $I \in \mathrm{Mod}(\phi)$. Dado que dos modelos $I_1 \neq I_2$ difieren en el estado de al menos un componente, representan escenarios mutuamente excluyentes (no pueden darse simultáneamente). Entonces, la probabilidad de que el sistema falle es simplemente la unión de todos los escenarios posibles que llevan a una falla, es decir, la suma de sus probabilidades individuales:
+    \[
+        P_t(S) = P_t\big(\mathrm{Mod}(\phi)\big) = \sum_{I \in \mathrm{Mod}(\phi)} P_t(I)
+    \]
+\end{enumerate}
+
+Combinando ambas igualdades, obtenemos directamente:
+\[
+    P_t(S)
+    = \sum_{I \in \mathrm{Mod}(\phi)} \left( \prod_{I(x_v) = 1} F_v(t) \cdot \prod_{I(x_v) = 0} R_v(t) \right)
+    = \sum_{I \in \mathrm{Mod}(\phi)} W_{w_t}(I)
+    = \mathrm{WMC}_{w_t}(\phi)
+\]
+
+A diferencia de los métodos basados en cut sets minimales, donde distintos conjuntos pueden solaparse y sumar sus probabilidades solo da una cota superior, WMC evalúa modelos disjuntos y entrega así la \textit{unreliability} exacta.
+
+De este modo, nuestro método se reduce a construir una fórmula $\phi$ en CNF que represente la falla del sistema. En las secciones siguientes veremos dos formas de hacerlo: una traducción directa e intuitiva basada en los caminos existentes entre \start\ y \nd\ (\autoref{sec:wmc_caminos}) y una optimizada mediante una transformación basada en Tseitin (\autoref{sec:wmc_tseitin}).
+
+\section{Codificación en caminos}
 \label{sec:wmc_caminos}
-\completar{Codificación clásica mediante enumeración de conjunto de caminos y el problema de la explosión combinatoria.}
 
-\section{Traducción optimizada mediante transformación de Tseitin}
+Para codificar la falla de un sistema directamente en CNF, la estrategia más natural parte de la propia semántica de un RBD: cada camino simple entre \start\ y \nd\ representa una forma en la que el sistema cumple su misión. Caracterizar cuándo se interrumpen todos esos caminos nos da de forma inmediata la fórmula de falla del diagrama en CNF.
+
+\subsection*{Codificación en RBD}
+
+Sea un $S$ un RBD con conjunto de componentes funcionales $V_f$, y sea $\mathcal{P}$ el conjunto de todos los caminos desde \start\ hasta \nd. Identificamos cada camino $p \in \mathcal{P}$ con el conjunto de componentes funcionales $v \in V_f$ que contiene.
+
+Recordando que $x_v = 1$ indica que el componente $v$ falló, la traducción se arma en dos pasos:
+\begin{itemize}
+    \item \textbf{Falla de un camino}: un camino $p \in \mathcal{P}$ se interrumpe en cuanto falla al menos uno de sus componentes. Esto corresponde a una cláusula (disyunción de literales):
+    \[
+        C_p = \bigvee_{v \in p} x_v
+    \]
+    \item \textbf{Falla del sistema}: el RBD falla sii se interrumpen todos los caminos entre \start\ y \nd. Por lo tanto, la fórmula de falla del sistema es la conjunción de las cláusulas de todos los caminos:
+    \[
+        \phi_{\text{caminos}} = \bigwedge_{p \in \mathcal{P}} \left( \bigvee_{v \in p} x_v \right)
+    \]
+\end{itemize}
+
+La fórmula $\phi_{\text{caminos}}$ ya queda directamente en CNF sin variables auxiliares. Asignando a cada $x_v$ los pesos normales $w_t(x_v) = F_v(t)$ y $w_t(\neg x_v) = R_v(t)$, evaluar $\mathrm{WMC}_{w_t}(\phi_{\text{caminos}})$ devuelve la \textit{unreliability} exacta del diagrama.
+
+Consideremos un ejemplo, el RBD de la \autoref{fig:rbd_ejemplo_wmc}, con componentes funcionales $V_f = \{v_1, v_2, v_3, v_4\}$. Existen tres caminos simples entre \start\ y \nd:
+\[
+    p_1 = \{v_1, v_3\}, \qquad p_2 = \{v_1, v_4\}, \qquad p_3 = \{v_2, v_4\}
+\]
+La fórmula CNF de falla resulta directamente:
+\[
+    \phi_{\text{caminos}} = (x_{v_1} \lor x_{v_3}) \land (x_{v_1} \lor x_{v_4}) \land (x_{v_2} \lor x_{v_4})
+\]
+Una interpretación satisface $\phi_{\text{caminos}}$ sii falla al menos un componente de cada camino (por ejemplo, si fallan $v_1$ y $v_4$, o $v_3$ y $v_4$, o $v_1$ y $v_2$), capturando todos los escenarios de falla del sistema.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\textwidth]{06_wmc/figures/rbd_ejemplo_wmc.pdf}
+    \caption{RBD de ejemplo utilizado para ilustrar las codificaciones a CNF.}
+    \label{fig:rbd_ejemplo_wmc}
+\end{figure}
+
+\subsection*{Extensión a cRBD}
+
+Esta estrategia se extiende naturalmente a los cRBD mediante sus $c$-proyecciones. Un cRBD cumple su misión si al menos un color $c \in C$ conserva un camino operativo (path set) entre \start\ y \nd\ en su respectiva $c$-proyección; en consecuencia, falla si y solo si se rompen todos los caminos en todas las $c$-proyecciones.
+
+Denotando por $\mathcal{P}_c$ al conjunto de caminos entre \start\ y \nd\ en la $c$-proyección, podemos aplicar la misma lógica sobre el conjunto de caminos de cada color:
+\[
+    \phi_{\text{caminos}} = \bigwedge_{c \in C} \bigwedge_{p \in \mathcal{P}_c} \left( \bigvee_{v \in p} x_v \right)
+\]
+Cuando un componente físico $v \in V_f$ pertenece a varias $c$-proyecciones, se representa siempre con la misma variable $x_v$, garantizando que su fallo afecte simultáneamente a todos los colores que dependen de él.
+
+Aunque esta codificación es simple y directa, genera una cláusula por cada camino del grafo. En diagramas densos o con varias etapas en paralelo, la cantidad de caminos $|\mathcal{P}|$ crece de manera exponencial respecto del número de nodos, volviendo inviable construir la fórmula para modelos grandes.
+
+\section{Codificación optimizada}
 \label{sec:wmc_tseitin}
-\completar{Codificación estructural directa empleando variables auxiliares de alcanzabilidad ($\reach{n}{c}$) y variables físicas de falla ($\fail{n}$).}
+
+Dado que la cantidad de caminos entre \start\ y \nd\ crece exponencialmente y la solución anterior no escala a sistemas complejos, en línea con el nuevo paradigma actual de trabajo con inteligencia artificial integrada, se exploró una alternativa en colaboración con el modelo Gemini Pro 3.1~\citep{google2026gemini31pro}, con la intención de testear la capacidad de la herramienta en estos contextos específicos. Aportando el contexto formal de los RBD y cRBD junto con la metodología de \cite{garagiola2024coyan}, se logró una codificación optimizada que sigue la filosofía de la transformación de Tseitin~\citep{tseitin1983complexity}, pero con un planteo propio de equivalencias lógicas ($\leftrightarrow$) adaptado a la estructura del grafo.
+
+La diferencia respecto de COYAN~\cite{garagiola2024coyan} surge de la naturaleza de cada modelo: un árbol de falla ya es una fórmula booleana de compuertas lógicas, por lo que allí se aplica Tseitin de forma tradicional sobre cada compuerta. Un RBD o un cRBD, en cambio, no posee esta lógica explícita. Construir primero la fórmula de caminos para luego aplicarle Tseitin no evitaría el crecimiento exponencial. En su lugar, aplicamos la misma lógica directamente sobre la topología del grafo, combinando flujo con operabilidad: introducimos variables auxiliares de alcanzabilidad vinculadas mediante equivalencias locales ($\leftrightarrow$) que se reducen a CNF, y les asignamos pesos indiferentes. En concreto, se crea una variable $R_v$ por cada nodo $v$. Intuitivamente, $R_v$ responde a la pregunta: ¿El flujo de éxito logró alcanzar la salida del nodo $v$? (es decir, si el flujo llega desde \start\ hasta $v$ y consigue atravesarlo). Aquí se ve la relación con Tseitin, dado que, para cada nodo, se plantea un $\iff$ entre variables auxiliares y reales, y se resuelve la equivalencia hasta llegar a cláusulas CNF. 
+
+\subsection*{Codificación estructural en RBD}
+
+Separamos las variables físicas de las auxiliares introducidas por la codificación:
+\begin{itemize}
+    \item \textbf{Variables de falla física ($\fail{v}$):} una por cada componente funcional $v \in V_f$, con la misma semántica que $x_v$ ($\fail{v} = 1$ indica que $v$ falló) y pesos normales:
+    \[
+        w_t(\fail{v}) = F_v(t) \qquad \text{y} \qquad w_t(\neg \fail{v}) = R_v(t)
+    \]
+    \item \textbf{Variables auxiliares de alcanzabilidad ($R_v$):} una por cada nodo $v \in V$, donde $R_v = 1$ indica que $v$ es alcanzable desde \start\ y el flujo de éxito puede continuar a través de $v$. Todas llevan pesos indiferentes:
+    \[
+        w_t(R_v) = w_t(\neg R_v) = 1
+    \]
+\end{itemize}
+
+Sea $\mathrm{Pred}(v) = \{ u \in V \mid (u, v) \in E \}$ el conjunto de predecesores inmediatos de $v$. Las reglas locales de flujo son:
+
+\begin{enumerate}
+    \item \textbf{Nodo inicial:} \start\ nunca falla y es siempre alcanzable, lo que se representa con la cláusula unitaria:
+    \[
+        (R_{\start})
+    \]
+
+    \item \textbf{Componentes funcionales ($v \in V_f$):} un componente $v$ es alcanzable sii $v$ no falla y al menos uno de sus predecesores $u$ es alcanzable, es decir, el flujo exitoso puede continuar por $v$:
+    \[
+        R_v \;\leftrightarrow\; \left( \neg \fail{v} \land \bigvee_{u \in \mathrm{Pred}(v)} R_u \right)
+    \]
+    Al llevar esta doble implicación a CNF se obtienen tres tipos de cláusulas:
+    \begin{itemize}
+        \item $(\neg R_v \lor \neg \fail{v})$: si $v$ falló, no es alcanzable.
+        \item $\big(\neg R_v \lor \bigvee_{u \in \mathrm{Pred}(v)} R_u\big)$: si $v$ es alcanzable, algún predecesor debe serlo.
+        \item $(\fail{v} \lor \neg R_u \lor R_v)$ para cada $u \in \mathrm{Pred}(v)$: si un predecesor es alcanzable y $v$ no falló, entonces $v$ es alcanzable.
+    \end{itemize}
+
+    \item \textbf{Nodo final:} \nd\ no falla, por lo que es alcanzable sii al menos uno de sus predecesores lo es:
+    \[
+        R_{\nd} \;\leftrightarrow\; \bigvee_{u \in \mathrm{Pred}(\nd)} R_u
+    \]
+    lo que produce:
+    \begin{itemize}
+        \item $\big(\neg R_{\nd} \lor \bigvee_{u \in \mathrm{Pred}(\nd)} R_u\big)$: si \nd\ es alcanzable, al menos un predecesor debe serlo.
+        \item $(\neg R_u \lor R_{\nd})$ para cada $u \in \mathrm{Pred}(\nd)$: si un predecesor es alcanzable, entonces \nd\ es alcanzable.
+    \end{itemize}
+
+    \item \textbf{Condición global de falla:} el sistema falla sii \nd\ no es alcanzable, impuesto mediante la cláusula unitaria:
+    \[
+        (\neg R_{\nd})
+    \]
+\end{enumerate}
+
+\emph{La conjunción de todas estas cláusulas conforma $\phi_{\text{Tseitin}}$}, cuyo tamaño es lineal respecto del grafo: $|V_f| + |V|$ variables y $O(|V| + |E|)$ cláusulas.
+
+Aplicando esta codificación al mismo RBD de la \autoref{fig:rbd_ejemplo_wmc}, mostramos a modo ilustrativo las cláusulas del nodo inicial, dos componentes intermedios (uno con un único predecesor y otro con dos), el nodo final y la condición de falla:
+\begin{itemize}
+    \item \textbf{Nodo inicial:} $(R_{\start})$
+    \item \textbf{Componente $v_1$} ($\mathrm{Pred}(v_1) = \{\start\}$):
+    \[
+        (\neg R_{v_1} \lor \neg \fail{v_1}) \;\land\; (\neg R_{v_1} \lor R_{\start}) \;\land\; (\fail{v_1} \lor \neg R_{\start} \lor R_{v_1})
+    \]
+    \item \textbf{Componente $v_4$} ($\mathrm{Pred}(v_4) = \{v_1, v_2\}$):
+    \[
+        (\neg R_{v_4} \lor \neg \fail{v_4}) \;\land\; (\neg R_{v_4} \lor R_{v_1} \lor R_{v_2}) \;\land\; (\fail{v_4} \lor \neg R_{v_1} \lor R_{v_4}) \;\land\; (\fail{v_4} \lor \neg R_{v_2} \lor R_{v_4})
+    \]
+    \item \textbf{Nodo \nd} ($\mathrm{Pred}(\nd) = \{v_3, v_4\}$):
+    \[
+        (\neg R_{\nd} \lor R_{v_3} \lor R_{v_4}) \;\land\; (\neg R_{v_3} \lor R_{\nd}) \;\land\; (\neg R_{v_4} \lor R_{\nd})
+    \]
+    \item \textbf{Condición global de falla:} $(\neg R_{\nd})$
+\end{itemize}
+Los componentes $v_2$ y $v_3$ se codifican de forma análoga a $v_1$. Aunque en un grafo pequeño esta representación genera más cláusulas que la enumeración de caminos, su crecimiento lineal evita la explosión combinatoria al escalar a diagramas grandes.
+
+\subsection*{Extensión a cRBD}
+
+En un cRBD no podemos usar una única variable de alcanzabilidad $R_v$ por nodo, porque permitiría que el flujo entre a un componente compartido por una arista de un color y salga por una arista de otro, teniendo en cuenta aristas de distintos colores en un mismo camino-flujo operacional, que sabemos que son caminos inválidos (semánticamente hablando).
+
+Para respetar cada $c$-proyección sin duplicar componentes físicos, extendemos las variables de la siguiente manera:
+\begin{itemize}
+    \item \textbf{Variables de falla física compartidas ($\fail{v}$):} cada $v \in V_f$ mantiene una única variable con pesos normales $F_v(t)$ y $R_v(t)$, de modo que su fallo inhabilita al componente en todas las $c$-proyecciones a la vez.
+    \item \textbf{Variables de alcanzabilidad por color ($\reach{v}{c}$):} para cada color $c \in C$ y cada nodo $v \in V_c$ de su $c$-proyección $(V_c, E_c)$, se crea una variable auxiliar con peso indiferente ($w_t(\reach{v}{c}) = w_t(\neg \reach{v}{c}) = 1$) que indica si $v$ es alcanzable desde \start\ dentro de esa $c$-proyección.
+\end{itemize}
+
+Denotando $\mathrm{Pred}_c(v) = \{ u \in V_c \mid (u, v) \in E_c \}$, replicamos las reglas locales de forma independiente para cada color $c \in C$:
+\begin{enumerate}
+    \item \textbf{Nodo inicial en color $c$:} $(\reach{\start}{c})$.
+    \item \textbf{Componentes funcionales ($v \in V_c \cap V_f$):}
+    \[
+        \reach{v}{c} \;\leftrightarrow\; \left( \neg \fail{v} \land \bigvee_{u \in \mathrm{Pred}_c(v)} \reach{u}{c} \right)
+    \]
+    traducida a $(\neg \reach{v}{c} \lor \neg \fail{v})$, $\big(\neg \reach{v}{c} \lor \bigvee_{u \in \mathrm{Pred}_c(v)} \reach{u}{c}\big)$ y $(\fail{v} \lor \neg \reach{u}{c} \lor \reach{v}{c})$ para cada $u \in \mathrm{Pred}_c(v)$.
+    \item \textbf{Nodo final en color $c$:}
+    \[
+        \reach{\nd}{c} \;\leftrightarrow\; \bigvee_{u \in \mathrm{Pred}_c(\nd)} \reach{u}{c}
+    \]
+    traducida a $\big(\neg \reach{\nd}{c} \lor \bigvee_{u \in \mathrm{Pred}_c(\nd)} \reach{u}{c}\big)$ y $(\neg \reach{u}{c} \lor \reach{\nd}{c})$ para cada $u \in \mathrm{Pred}_c(\nd)$.
+    \item \textbf{Condición global de falla:} como el cRBD falla si y solo si \nd\ no es alcanzable en ningún color, se agrega una cláusula unitaria por cada $c \in C$:
+    \[
+        \bigwedge_{c \in C} (\neg \reach{\nd}{c})
+    \]
+\end{enumerate}
+
+\subsection*{Exactitud del WMC y complejidad}
+
+Al introducir variables auxiliares ($\reach{v}{c}$), el riesgo es que un mismo escenario físico admita varias combinaciones válidas para estas variables, provocando que ese escenario se cuente más de una vez. Sin embargo, siguiendo la misma idea demostrada en COYAN, esto no ocurre aquí: una vez definido qué componentes físicos fallaron y cuáles siguen operando, podemos ir deduciendo el valor de cada $\reach{v}{c}$ paso a paso desde \start\ hacia adelante. Como cada $c$-proyección es acíclica y cada variable auxiliar está fijada mediante una equivalencia exacta ($\leftrightarrow$) a partir de sus predecesores (en ese color específico) y del estado físico del nodo, solo existe una asignación posible para todas ellas.
+
+Esto garantiza una biyección entre los escenarios de falla del sistema y los modelos de $\phi_{\text{Tseitin}}$, sin pérdida ni duplicación de modelos. Al tener pesos indiferentes ($1$), las variables auxiliares no alteran el producto $W_{w_t}(I)$, por lo que $\mathrm{WMC}_{w_t}\big(\phi_{\text{Tseitin}}\big) = P_t(S)$. Finalmente, la codificación produce $|V_f| + \sum_{c \in C} |V_c|$ variables y $O\big(\sum_{c \in C} (|V_c| + |E_c|)\big)$ cláusulas, logrando un tamaño lineal que permite escalar el cálculo exacto a sistemas complejos.

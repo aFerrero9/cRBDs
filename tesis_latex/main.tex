@@ -23,7 +23,8 @@
 \usepackage{zref-xr}
 \usepackage{amssymb}
 \usepackage{hyperref}
-\usepackage[authoryear,round,longnamesfirst]{natbib}
+%\usepackage[authoryear,round,longnamesfirst]{natbib}
+\usepackage[numbers, square, sort&compress]{natbib}
 \usepackage{multicol}
 \usepackage{spverbatim}
 \usepackage[pdf]{graphviz}
@@ -277,7 +278,8 @@ Universidad o Institución.
 
 \cleardoublepage
 \addcontentsline{toc}{chapter}{Bibliografía}
-\bibliographystyle{apalike}
+%\bibliographystyle{apalike}
+\bibliographystyle{unsrtnat}
 \bibliography{tesis}
 
 % HOJA FINAL DE AVAL DEL TRIBUNAL ======================
@@ -287,14 +289,7 @@ Universidad o Institución.
 \noindent
 Se deja constancia de que la presente versión final del Trabajo Especial titulado \textbf{``\tfcTitle''}, presentado por \textbf{\tfcAuthor}, se corresponde con la versión aprobada por el Tribunal Examinador.
 
-\vspace{4cm}
-\begin{center}
-\begin{tabular}{ccc}
-\rule{3.5cm}{0.4pt} & \rule{3.5cm}{0.4pt} & \rule{3.5cm}{0.4pt} \\[0.2cm]
-Firma y Aclaración & Firma y Aclaración & Firma y Aclaración \\
-Miembro del Tribunal & Miembro del Tribunal & Miembro del Tribunal
-\end{tabular}
-\end{center}
+
 
 % HOJA EN BLANCO DE GUARDA FINAL
 \clearpage
