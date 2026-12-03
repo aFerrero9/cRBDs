@@ -1,0 +1,117 @@
+# 3-Node Fault-Tolerant Computing Ring (Non-direct cycle of length 6 via intermediate gateways)
+NAME = clusterNodeA
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+sensorNetA, 0.001
+switchA, 0.0002
+switchB, 0.0002
+switchC, 0.0002
+gatewayAB, 0.0005
+gatewayBC, 0.0005
+procA, 0.0008
+procB, 0.0008
+procC, 0.0008
+storageA, 0.0004
+storageB, 0.0004
+storageC, 0.0004
+
+@TOPOLOGY
+s -> sensorNetA: flowA
+sensorNetA -> switchA: flowA
+switchA -> procA: flowA
+switchA -> gatewayAB: flowA
+gatewayAB -> switchB: flowA
+switchB -> procB: flowA
+switchB -> gatewayBC: flowA
+gatewayBC -> switchC: flowA
+switchC -> procC: flowA
+procA -> storageA: flowA
+procB -> storageB: flowA
+procC -> storageC: flowA
+storageA -> e: flowA
+storageB -> e: flowA
+storageC -> e: flowA
+
+NAME = clusterNodeB
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+sensorNetB, 0.001
+switchB, 0.0002
+switchC, 0.0002
+switchA, 0.0002
+gatewayBC, 0.0005
+gatewayCA, 0.0005
+procB, 0.0008
+procC, 0.0008
+procA, 0.0008
+storageB, 0.0004
+storageC, 0.0004
+storageA, 0.0004
+
+@TOPOLOGY
+s -> sensorNetB: flowB
+sensorNetB -> switchB: flowB
+switchB -> procB: flowB
+switchB -> gatewayBC: flowB
+gatewayBC -> switchC: flowB
+switchC -> procC: flowB
+switchC -> gatewayCA: flowB
+gatewayCA -> switchA: flowB
+switchA -> procA: flowB
+procB -> storageB: flowB
+procC -> storageC: flowB
+procA -> storageA: flowB
+storageB -> e: flowB
+storageC -> e: flowB
+storageA -> e: flowB
+
+NAME = clusterNodeC
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+sensorNetC, 0.001
+switchC, 0.0002
+switchA, 0.0002
+switchB, 0.0002
+gatewayCA, 0.0005
+gatewayAB, 0.0005
+procC, 0.0008
+procA, 0.0008
+procB, 0.0008
+storageC, 0.0004
+storageA, 0.0004
+storageB, 0.0004
+
+@TOPOLOGY
+s -> sensorNetC: flowC
+sensorNetC -> switchC: flowC
+switchC -> procC: flowC
+switchC -> gatewayCA: flowC
+gatewayCA -> switchA: flowC
+switchA -> procA: flowC
+switchA -> gatewayAB: flowC
+gatewayAB -> switchB: flowC
+switchB -> procB: flowC
+procC -> storageC: flowC
+procA -> storageA: flowC
+procB -> storageB: flowC
+storageC -> e: flowC
+storageA -> e: flowC
+storageB -> e: flowC
+
+@EXP
+clusterNodeA // clusterNodeB // clusterNodeC

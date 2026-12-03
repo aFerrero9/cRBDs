@@ -1,0 +1,49 @@
+NAME = satelliteA
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+camaraA, 0.0001
+laserA, 0.0001
+laserB, 0.0001
+antenaB, 0.001
+antenaA, 0.001
+
+@TOPOLOGY
+s -> camaraA: rojo
+camaraA -> laserA: rojo
+camaraA -> antenaA: rojo
+antenaA -> e: rojo
+laserA -> laserB: rojo
+laserB -> antenaB: rojo
+antenaB -> e: rojo
+
+NAME = satelliteB
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+cameraB, 0.0001
+laserB, 0.0001
+laserA, 0.0001
+antenaA, 0.001
+antenaB, 0.001
+
+@TOPOLOGY
+s -> cameraB: azul
+cameraB -> laserB: azul
+cameraB -> antenaB: azul
+antenaA -> e: azul
+laserB -> laserA: azul
+laserA -> antenaA: azul
+antenaB -> e: azul
+
+@EXP
+satelliteA // satelliteB
+

@@ -1,0 +1,87 @@
+# Emergency Core Cooling System (ECCS) with Full Electrical and Hydraulic Cross-Ties
+NAME = coolingTrainA
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+gridA, 0.0005
+dieselA, 0.002
+busA, 0.0001
+busB, 0.0001
+pumpA1, 0.001
+pumpA2, 0.001
+pumpB1, 0.001
+pumpB2, 0.001
+valveA, 0.0005
+valveB, 0.0005
+injectorA, 0.0002
+injectorB, 0.0002
+
+@TOPOLOGY
+s -> gridA: A1, A2
+s -> dieselA: A1, A2
+gridA -> busA: A1, A2
+dieselA -> busA: A1, A2
+busA -> pumpA1: A1
+busA -> pumpA2: A1
+busA -> busB: A1, A2
+busB -> pumpB1: A1, A2
+busB -> pumpB2: A1, A2
+pumpA1 -> valveA: A1
+pumpA2 -> valveA: A1
+pumpB1 -> valveB: A1, A2
+pumpB2 -> valveB: A1, A2
+valveA -> injectorA: A1, A2
+valveA -> valveB: A1
+valveB -> injectorB: A1
+valveB -> valveA: A2
+injectorA -> e: A1, A2
+injectorB -> e: A1
+
+NAME = coolingTrainB
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+gridB, 0.0005
+dieselB, 0.002
+busB, 0.0001
+busA, 0.0001
+pumpB1, 0.001
+pumpB2, 0.001
+pumpA1, 0.001
+pumpA2, 0.001
+valveB, 0.0005
+valveA, 0.0005
+injectorB, 0.0002
+injectorA, 0.0002
+
+@TOPOLOGY
+s -> gridB: B1, B2
+s -> dieselB: B1, B2
+gridB -> busB: B1, B2
+dieselB -> busB: B1, B2
+busB -> pumpB1: B1
+busB -> pumpB2: B1
+busB -> busA: B1, B2
+busA -> pumpA1: B1, B2
+busA -> pumpA2: B1, B2
+pumpB1 -> valveB: B1
+pumpB2 -> valveB: B1
+pumpA1 -> valveA: B1, B2
+pumpA2 -> valveA: B1, B2
+valveB -> injectorB: B1, B2
+valveB -> valveA: B1
+valveA -> injectorA: B1
+valveA -> valveB: B2
+injectorB -> e: B1, B2
+injectorA -> e: B1
+
+@EXP
+coolingTrainA // coolingTrainB

@@ -1,0 +1,75 @@
+# Avionics Fly-By-Wire Dual-Lane Control System (inspired by FFORT MAS/HECS)
+NAME = avionicsLaneA
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+imuA, 0.0008
+adcA, 0.0006
+busA, 0.0001
+busB, 0.0001
+fcuA, 0.0004
+fcuB, 0.0004
+aceA, 0.0003
+aceB, 0.0003
+hydActuatorA, 0.001
+elecActuatorB, 0.0015
+
+@TOPOLOGY
+s -> imuA: laneA
+s -> adcA: laneA
+imuA -> busA: laneA
+adcA -> busA: laneA
+busA -> fcuA: laneA
+busA -> busB: laneA
+busB -> fcuB: laneA
+fcuA -> aceA: laneA
+fcuA -> fcuB: laneA
+fcuB -> aceB: laneA
+aceA -> hydActuatorA: laneA
+aceA -> aceB: laneA
+aceB -> elecActuatorB: laneA
+hydActuatorA -> e: laneA
+elecActuatorB -> e: laneA
+
+NAME = avionicsLaneB
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+imuB, 0.0008
+adcB, 0.0006
+busB, 0.0001
+busA, 0.0001
+fcuB, 0.0004
+fcuA, 0.0004
+aceB, 0.0003
+aceA, 0.0003
+elecActuatorB, 0.0015
+hydActuatorA, 0.001
+
+@TOPOLOGY
+s -> imuB: laneB
+s -> adcB: laneB
+imuB -> busB: laneB
+adcB -> busB: laneB
+busB -> fcuB: laneB
+busB -> busA: laneB
+busA -> fcuA: laneB
+fcuB -> aceB: laneB
+fcuB -> fcuA: laneB
+fcuA -> aceA: laneB
+aceB -> elecActuatorB: laneB
+aceB -> aceA: laneB
+aceA -> hydActuatorA: laneB
+elecActuatorB -> e: laneB
+hydActuatorA -> e: laneB
+
+@EXP
+avionicsLaneA // avionicsLaneB

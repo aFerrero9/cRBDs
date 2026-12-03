@@ -1,8 +1,72 @@
-\chapter{Ejemplos y Casos de Estudio}
+\chapter{Ejemplos}
 \label{chapter:ejemplos}
 
-()
+En este capítulo se presentará una serie de ejemplos adicionales pensados para mostrar el poder expresivo de los cRBD frente a los RBD clásicos, más allá de la constelación de dos satélites utilizada a lo largo del trabajo. Los tres primeros casos están inspirados en arquitecturas de árboles de falla del benchmark FFORT~\citep{ffort_benchmark}, mientras que el último extiende directamente el ejemplo del \autoref{chapter:crbd} a una constelación de tres satélites.
 
-\section{Casos de estudio prácticos}
-\label{sec:ej_casos_estudio}
-\completar{Modelado de arquitecturas complejas (benchmarks FFORT, aviónica, sistemas de refrigeración nuclear, etc.).}
+El objetivo de estas secciones es puramente ilustrativo: mostrar cómo los colores permiten modelar sistemas reales con componentes compartidos e interdependencias mutuas, es decir, con ciclos en la topología. Por este motivo, no se harán casos de estudio detallados utilizando la herramienta sobre cada caso. No obstante, los archivos \texttt{.txt} correspondientes a todos estos modelos quedan disponibles en el repositorio del proyecto (\autoref{sec:tool_uso}) para que puedan ser utilizados.
+
+\section[Refrigeración Nuclear]{Sistema de refrigeración de emergencia nuclear}
+\label{sec:ej_sren}
+
+Este ejemplo modela un sistema de refrigeración de emergencia para el núcleo de un reactor nuclear (\textit{Emergency Core Cooling System}, ECCS), un caso clásico en ingeniería de confiabilidad. El sistema está formado por dos trenes de refrigeración simétricos, \texttt{coolingTrainA} y \texttt{coolingTrainB}, compuestos en paralelo (\texttt{coolingTrainA // coolingTrainB}). La misión tiene éxito mientras al menos uno de los dos trenes logre inyectar agua de refrigeración al núcleo.
+
+En el tren $A$, el flujo comienza en la alimentación eléctrica: la energía puede provenir de la red principal (\texttt{gridA}) o de un generador diésel de respaldo (\texttt{dieselA}), que alimentan al bus eléctrico \texttt{busA}. Desde allí se activan dos bombas redundantes (\texttt{pumpA1} y \texttt{pumpA2}) que envían el agua hacia la válvula \texttt{valveA} y, finalmente, al inyector \texttt{injectorA}. Para tolerar fallos parciales, el tren $A$ cuenta con dos interconexiones cruzadas hacia el tren $B$: si sus propias bombas fallan, \texttt{busA} puede alimentar a \texttt{busB} para operar las bombas del tren opuesto (\texttt{pumpB1} y \texttt{pumpB2}); y en la etapa hidráulica, las válvulas pueden derivar el caudal en ambos sentidos (\texttt{valveA} $\to$ \texttt{valveB} o \texttt{valveB} $\to$ \texttt{valveA}) según qué inyector esté disponible. Para habilitar ambos sentidos de cruce hidráulico sin introducir ciclos de un mismo color, el tren $A$ utiliza dos colores: \texttt{A1} (para los recorridos directos y el cruce hacia \texttt{injectorB}) y \texttt{A2} (para el caso en que el flujo cruza eléctricamente hacia las bombas de $B$ y retorna por \texttt{valveB} $\to$ \texttt{valveA} hacia \texttt{injectorA}). El tren $B$ se define de forma completamente simétrica con los colores \texttt{B1} y \texttt{B2}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{08_ejemplos/figures/eccs_nuclear.pdf}
+    \caption{cRBD del sistema de refrigeración de emergencia nuclear compuesto por dos trenes simétricos.}
+    \label{fig:ej_eccs}
+\end{figure}
+
+Como se aprecia en la \autoref{fig:ej_eccs}, al componer ambos trenes en paralelo aparecen dos ciclos directos en etapas distintas del diagrama: uno en la parte eléctrica (\texttt{busA} $\leftrightarrow$ \texttt{busB}) y otro en la parte hidráulica (\texttt{valveA} $\leftrightarrow$ \texttt{valveB}). En un RBD clásico esto invalidaría el modelo. En el cRBD, en cambio, cada color mantiene su proyección acíclica: permite utilizar libremente ambos cruces de respaldo entre trenes, pero impide los recorridos en bucle dentro de una misma etapa (como un loop entre \texttt{busA} y \texttt{busB}, o entre \texttt{valveA} y \texttt{valveB}).
+
+\section[Control de Vuelo]{Control de vuelo de doble canal}
+\label{sec:ej_control_vuelo}
+
+Este segundo ejemplo modela un sistema electrónico de control de vuelo (\textit{Fly-By-Wire}) de una aeronave, inspirado en los casos aeronáuticos del benchmark FFORT~\citep{ffort_benchmark}. Su función es leer los sensores de vuelo, procesar esa información y accionar los actuadores que mueven las partes móviles del avión (como las alas o el timón) para mantener el vuelo estable. Está compuesto en paralelo por dos canales de control, \texttt{avionicsLaneA} (color \texttt{laneA}) y \texttt{avionicsLaneB} (color \texttt{laneB}), y opera correctamente mientras al menos uno de ellos logre llevar la señal desde los sensores hasta alguno de los actuadores finales.
+
+En el canal $A$, la información de vuelo se obtiene mediante dos sensores redundantes: una unidad de medición inercial (\texttt{imuA}) y una computadora de datos de aire (\texttt{adcA}), ambos conectados al bus de datos \texttt{busA}. Luego la señal pasa por la unidad de control de vuelo (\texttt{fcuA}), continúa hacia la electrónica de control de actuadores (\texttt{aceA}) y acciona finalmente un actuador hidráulico (\texttt{hydActuatorA}). El canal $B$ tiene la misma estructura de capas, pero termina en un actuador eléctrico (\texttt{elecActuatorB}), reflejando redundancia con tecnología distinta. Para aumentar la tolerancia a fallos, cada etapa intermedia puede derivar la señal hacia su par del canal opuesto como respaldo (\texttt{busA} $\to$ \texttt{busB}, \texttt{fcuA} $\to$ \texttt{fcuB} y \texttt{aceA} $\to$ \texttt{aceB}, y de forma simétrica para el canal $B$). Sin embargo, a diferencia del ejemplo nuclear, en este diseño el traspaso hacia el canal de respaldo actúa como una conmutación unidireccional sin retorno: una vez que la señal salta al canal opuesto para sortear una falla, continúa por ese canal hasta su actuador final sin volver al original.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{08_ejemplos/figures/flight_control.pdf}
+    \caption{cRBD del sistema de control de vuelo de doble canal.}
+    \label{fig:ej_flight_control}
+\end{figure}
+
+Al componer ambos canales (\autoref{fig:ej_flight_control}), se forman tres ciclos directos consecutivos en cascada: \texttt{busA} $\leftrightarrow$ \texttt{busB}, \texttt{fcuA} $\leftrightarrow$ \texttt{fcuB} y \texttt{aceA} $\leftrightarrow$ \texttt{aceB}. Usar un único color por canal mantiene acíclica cada proyección, mientras que al mismo tiempo habilitan que cualquiera de los dos canales conmute al otro como respaldo en la capa que necesite. Sin embargo, impiden tanto el retorno al canal original como cualquier rebote entre ambos canales. Para expresar esta funcionalidad necesitaríamos más colores, como se hizo en el ejemplo nuclear.
+
+\section{Anillo de Cómputo}
+\label{sec:ej_anillo_computo}
+
+En este caso modelamos un clúster distribuido de tres nodos de cómputo ($A$, $B$ y $C$) conectados en anillo mediante compuertas intermedias (\textit{gateways}). Cada nodo se define como un subsistema con su propio color --\texttt{clusterNodeA} (\texttt{flowA}), \texttt{clusterNodeB} (\texttt{flowB}) y \texttt{clusterNodeC} (\texttt{flowC})-- y el sistema completo resulta de la composición en paralelo \texttt{clusterNodeA // clusterNodeB // clusterNodeC}.
+
+Cada nodo recibe datos desde su propia red de sensores (\texttt{sensorNetA}, \texttt{B} o \texttt{C}) en un conmutador local (\texttt{switchA}, \texttt{B} o \texttt{C}). Si sus recursos locales están disponibles, los datos pasan a su procesador (\texttt{proc}) y se guardan en su unidad de almacenamiento (\texttt{storage}), completando la tarea. En caso de falla local, el conmutador puede reenviar los datos al nodo siguiente del anillo a través de un \textit{gateway}, e incluso continuar hasta el tercer nodo si el segundo tampoco está disponible. Así, el flujo \texttt{flowA} puede avanzar en el orden $A \to B \to C$ (usando \texttt{gatewayAB} y \texttt{gatewayBC}), \texttt{flowB} en el orden $B \to C \to A$ (usando \texttt{gatewayBC} y \texttt{gatewayCA}) y \texttt{flowC} en el orden $C \to A \to B$ (usando \texttt{gatewayCA} y \texttt{gatewayAB}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{08_ejemplos/figures/computing_ring.pdf}
+    \caption{cRBD del anillo de cómputo tolerante a fallas de tres nodos.}
+    \label{fig:ej_computing_ring}
+\end{figure}
+
+A diferencia de los ejemplos anteriores, donde los ciclos se daban directamente entre pares de nodos, la composición en paralelo (\autoref{fig:ej_computing_ring}) genera un ciclo largo y no directo de longitud seis:
+\[
+    \texttt{switchA} \to \texttt{gatewayAB} \to \texttt{switchB} \to \texttt{gatewayBC} \to \texttt{switchC} \to \texttt{gatewayCA} \to \texttt{switchA}
+\]
+Como ningún color utiliza los tres \textit{gateways} a la vez, cada proyección sigue siendo acíclica y evita que un paquete de datos de vueltas indefinidamente por el anillo.
+
+\section{Constelación de 3 satélites}
+\label{sec:ej_3satelites}
+
+Por último, retomamos el ejemplo de la constelación de satélites presentado en el \autoref{chapter:crbd} y lo ampliamos de dos a tres satélites intercomunicados ($A$, $B$ y $C$).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{08_ejemplos/figures/3satellites.pdf}
+    \caption{cRBD de la constelación de tres satélites intercomunicados.}
+    \label{fig:ej_3satelites}
+\end{figure}
+
+Al pasar de dos a tres satélites (\autoref{fig:ej_3satelites}), la red de enlaces láser introduce múltiples ciclos entre los tres subsistemas. Si la antena de un satélite falla, puede retransmitir las imágenes a través de su enlace láser hacia los otros dos satélites de la constelación para utilizar alguna de sus antenas como relevo. Este caso muestra la naturalidad con la que escala el enfoque de cRBD: para incorporar un tercer satélite con redundancia mutua basta definir su comportamiento individual bajo un nuevo color y componerlo en paralelo, manteniendo válidas todas las proyecciones y bloqueando cualquier comunicación cíclica entre satélites.

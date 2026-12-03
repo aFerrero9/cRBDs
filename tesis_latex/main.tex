@@ -92,19 +92,12 @@
 \widowpenalty 10000
 \clubpenalty 10000
 
-\renewcommand{\listingscaption}{Algoritmo}
-\renewcommand{\listoflistingscaption}{Lista de algoritmos}
-
 %\usemintedstyle{algol_nu}
 %https://pygments.org/styles/
 
 \setminted{
     breaklines=true
 }
-
-\renewcommand{\listingscaption}{Código}
-\renewcommand{\thelisting}{\thesection.\arabic{listing}}
-\preto\section{\setcounter{listing}{0}}
 
 \begin{document}
 
@@ -192,23 +185,11 @@ Universidad o Institución.
 
 \tableofcontents % indice de contenidos
 
-\phantom{p. 1}
-\clearpage
-\thispagestyle{empty}
-\phantom{p. 2}
-\clearpage
-
 % FIGURES =====================================================================
 
-\cleardoublepage
 \addcontentsline{toc}{chapter}{Índice de figuras} % para que aparezca en el indice de contenidos
 \listoffigures % indice de figuras
 
-\phantom{p. 1}
-\clearpage
-\thispagestyle{empty}
-\phantom{p. 1}
-\clearpage
 
 % TABLES ======================================================================
 
@@ -216,22 +197,10 @@ Universidad o Institución.
 % \addcontentsline{toc}{chapter}{Índice de tablas} % para que aparezca en el indice de contenidos
 % \listoftables % indice de tablas
 
-% pagina en blanco
-\newpage
-
-\cleardoublepage
-\renewcommand\listoflistingscaption{Índice de códigos}
-\listoflistings % Now typeset the list
-\addcontentsline{toc}{chapter}{Índice de código} % para que aparezca en el indice de contenidos
-
-% pagina en blanco
-\newpage
-\pagenumbering{arabic}
-\phantom{p. 1}
-\clearpage
-
-
 % CONTENT =====================================================================
+
+\clearpage
+\pagenumbering{arabic}
 
 % Capítulo 1: Introducción
 \input{./03_intro/intro.tex} \cleardoublepage

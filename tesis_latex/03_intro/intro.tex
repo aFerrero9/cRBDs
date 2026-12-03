@@ -3,23 +3,70 @@
 
 \section{Descripción general}
 \label{sec:intro_descripcion}
-\completar{Contexto general sobre confiabilidad de sistemas}
+
+En la actualidad, los sistemas de \textit{misión crítica}, presentes en dominios tan diversos como la industria aeroespacial, el equipamiento médico vital, la industria químico-nuclear, telecomunicaciones, navegación y transporte, o infraestructura financiera, alcanzan niveles crecientes de complejidad e interconexión. En estos contextos, una falla inesperada puede traducirse en pérdidas económicas considerables o poner en riesgo vidas humanas. La \textit{ingeniería de confiabilidad}~\citep{rausand2004system, modarres2016reliability} se ocupa precisamente de modelar, analizar y predecir el comportamiento de estos sistemas frente a fallos de sus componentes, permitiendo detectar puntos vulnerables y guiar decisiones de diseño antes de su puesta en operación, es decir, en etapas tempranas del desarrollo.
+
+Para llevar a cabo este análisis existen diversos enfoques probabilísticos, que son formalismos gráficos de alto nivel, entre los que se destacan los \textit{Árboles de Falla} (\textit{Fault Trees}, FT)~\citep{ruijters2015fault} y los \textit{Diagramas de Bloques de Confiabilidad} (\textit{Reliability Block Diagrams}, RBD)~\citep{rausand2004system}. Mientras que los FT describen qué combinaciones de fallos provocan la caída del sistema, los RBD adoptan el enfoque dual y modelan las condiciones de éxito: representan el flujo operacional (dependencias lógicas) entre los componentes como aristas en un grafo acíclico dirigido (DAG), donde los componentes son los nodos. Como la funcionalidad del sistema estará representada a través de los caminos entre el inicio y el final del diagrama, es relevante la no existencia de ciclos.
+
+El estudio de estos modelos abarca dos aspectos: un análisis \textit{cualitativo}, centrado en identificar los conjuntos mínimos de componentes que garantizan el funcionamiento o desencadenan una falla, y un análisis \textit{cuantitativo}, orientado a calcular la probabilidad exacta de fallo del sistema. Sin embargo, a medida que los sistemas reales incorporan componentes compartidos entre los subsistemas que lo forman e interdependencias entre sus componentes (dos componentes se comunican entre sí), las limitaciones estructurales de los RBD y el costo computacional de su evaluación clásica cobran relevancia.
 
 \section{Problemática y motivación}
 \label{sec:intro_problematica}
-\completar{Limitaciones expresivas de los RBDs clásicos para sistemas complejos interdependientes.}
 
+La motivación central de este trabajo surgió de un problema concreto planteado durante un \textit{workshop} realizado en la empresa tecnológica argentina INVAP~\citep{invap_web}, en San Carlos de Bariloche, en el contexto del modelado de confiabilidad para sistemas satelitales.
+
+Consideremos una constelación de dos satélites intercomunicados, $A$ y $B$, cuya misión consiste en capturar imágenes mediante una cámara y transmitirlas a una estación terrestre a través de una antena. Para tolerar fallos en la antena propia, el satélite $A$ incorpora un enlace láser que le permite enviar las imágenes al satélite $B$ y utilizar la antena de este último como relevo. Modelado de forma aislada (\autoref{fig:intro_satelites_a}), este esquema conforma un RBD completamente válido, ya que el grafo subyacente es acíclico. De manera análoga, si el satélite $B$ dispone del mismo mecanismo de respaldo hacia $A$, su modelo individual también resulta un RBD válido (\autoref{fig:intro_satelites_b}).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{03_intro/figures/rbdA_sat_parallel.pdf}
+        \caption{RBD del satélite $A$.}
+        \label{fig:intro_satelites_a}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{03_intro/figures/rbdB_sat_parallel.pdf}
+        \caption{RBD del satélite $B$.}
+        \label{fig:intro_satelites_b}
+    \end{subfigure}
+
+    \vspace{0.5cm}
+
+    \begin{subfigure}[b]{0.75\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{03_intro/figures/rbd_sat_parallel.pdf}
+        \caption{Composición en paralelo $A \parallel B$ con ciclo entre los láseres.}
+        \label{fig:intro_satelites_c}
+    \end{subfigure}
+    \caption{Intento de modelado de una constelación de dos satélites intercomunicados mediante RBD.}
+    \label{fig:intro_satelites_ciclo}
+\end{figure}
+
+El inconveniente aparece al intentar modelar la constelación completa componiendo ambos subsistemas en paralelo ($A \parallel B$), tal como se muestra en la \autoref{fig:intro_satelites_c}. Debido a que ambos satélites comparten los componentes de comunicación en direcciones opuestas, la composición introduce inevitablemente un ciclo dirigido entre \texttt{laserA} y \texttt{laserB}. Al exigir que el grafo subyacente sea un DAG, el resultado deja de ser un RBD válido.
+
+Este ejemplo sencillo pone en evidencia una limitación estructural de los RBD: no son cerrados bajo composición en paralelo cuando existen dependencias mutuas entre subsistemas, y tienen problemas para modelar algo muy común en sistemas de la vida real, la interconexión entre algunos de sus componentes. Si bien existen otras soluciones para sortear este problema, como los RBD dinámicos o el agregado de componentes auxiliares para evitar ciclos, estas alternativas suelen complejizar el formalismo o extender considerablemente el tamaño del grafo, dificultando tanto su modelado como su análisis.
 \section{Contribución}
 \label{sec:intro_contribucion}
-\completar{Detalle de los aportes teóricos (formalización y codificación para cRBDs) y prácticos (herramienta en Python).}
+
+Con el fin de superar las limitaciones descritas tanto en el plano teórico como en el práctico, este trabajo realiza los siguientes aportes:
+
+\begin{itemize}
+    \item \textbf{Formalización de RBD y extensión a cRBD:} se formalizan los RBD, su semántica y sus operadores de composición, y se propone una extensión denominada \textit{Diagramas de Bloques de Confiabilidad Coloreados} (\textit{Colored Reliability Block Diagrams}, cRBD). Mediante el coloreo de aristas, los cRBD admiten ciclos topológicos en el grafo mientras preservan la restricción acíclica y la validez semántica en cada subsistema.
+    \item \textbf{Propiedades estructurales y semánticas:} se definen los operadores de composición en serie y en paralelo sobre cRBD y se demuestra formalmente que el modelo extendido es cerrado bajo operadores, modular respecto de su semántica (path sets y cut sets) y composicional, propiedades que serán detalladas en el respectivo capítulo.
+    \item \textbf{Cálculo exacto de probabilidad de fallo mediante WMC:} inspirados en la metodología de COYAN~\citep{garagiola2024coyan}, se desarrollan dos traducciones de RBD y cRBD a fórmulas proposicionales en CNF para su evaluación exacta con \textit{Conteo de Modelos Ponderado} (\textit{Weighted Model Counting}, WMC): una codificación sencilla basada en caminos y una codificación optimizada basada en la transformación de Tseitin~\citep{tseitin1983complexity} cuyo tamaño crece linealmente con el grafo.
+    \item \textbf{Implementación de una herramienta:} se desarrolla una herramienta de código abierto en Python que permite especificar y componer RBD y cRBD mediante un lenguaje propio, validar su estructura, generar el dibujo de sus diagramas automáticamente con Graphviz~\citep{gansner2000graphviz} y calcular su prob. de fallo exacta integrando el solver GPMC~\citep{hashimoto2021gpmc}. Adicionalmente, se modelaron arquitecturas inspiradas en el benchmark FFORT~\citep{ffort_benchmark} para ilustrar la expresividad del formalismo, finalizando con un catálogo de ejemplos que demuestran cómo los cRBD son más expresivos que los RBD.
+\end{itemize}
 
 \section{Organización del trabajo}
 \label{sec:intro_overview}
 
-El resto de este trabajo se estructura en dos partes principales:
+El resto del documento se organiza en dos partes principales.
 
-En la \textbf{Parte~\ref{part:modelado}} se aborda el marco teórico y formal de los modelos de confiabilidad. En el Capítulo~\ref{chapter:rbd} se definen formalmente los \gls{RBD} como grafos dirigidos acíclicos, su semántica y sus operaciones de composición. Luego, en el Capítulo~\ref{chapter:crbd} se extiende este formalismo hacia los \gls{cRBD} sobre grafos dirigidos generales.
+La \textbf{Parte~\ref{part:modelado}} desarrolla el marco teórico de los modelos de confiabilidad. El Capítulo~\ref{chapter:rbd} presenta la definición formal de los RBD como grafos dirigidos acíclicos, su semántica en términos de \textit{path sets} y \textit{cut sets}, sus operadores de composición y las limitaciones que motivan su extensión. A continuación, el Capítulo~\ref{chapter:crbd} introduce los cRBD, extiende las definiciones semánticas y operacionales y demuestra las propiedades de clausura bajo operadores, modularidad semántica y composicionalidad.
 
-En la \textbf{Parte~\ref{part:codificacion_herramienta}} se presenta la resolución computacional y su implementación. El Capítulo~\ref{chapter:wmc} introduce el problema de \gls{WMC} y desarrolla tanto la codificación clásica por caminos como la traducción optimizada mediante la transformación de Tseitin. En el Capítulo~\ref{chapter:herramienta} se detalla la arquitectura, las funcionalidades y el modo de uso de la herramienta desarrollada. En el Capítulo~\ref{chapter:ejemplos} se evalúa la propuesta a través de distintos ejemplos y casos de estudio.
+La \textbf{Parte~\ref{part:codificacion_herramienta}} aborda la evaluación cuantitativa y la implementación práctica. El Capítulo~\ref{chapter:wmc} introduce el marco de WMC, justifica por qué permite computar la probabilidad exacta de fallo y presenta tanto la codificación por caminos como la codificación optimizada basada en Tseitin. El Capítulo~\ref{chapter:herramienta} describe la arquitectura, el formato de especificación y el modo de uso de la herramienta implementada. Luego, el Capítulo~\ref{chapter:ejemplos} presenta un conjunto de ejemplos con distintos tipos de ciclos para ilustrar el poder expresivo de los cRBD.
 
-Finalmente, en el Capítulo~\ref{chapter:conclu} se exponen las conclusiones generales del trabajo y las líneas futuras de investigación.
+Finalmente, el Capítulo~\ref{chapter:conclu} resume las conclusiones generales del trabajo y discute posibles líneas de trabajo futuro.

@@ -1,0 +1,94 @@
+NAME = sateliteA
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+camaraA, 0.0001
+laserA, 0.0001
+laserB, 0.0001
+laserC, 0.0001
+antenaB, 0.001
+antenaA, 0.001
+antenaC, 0.001
+
+@TOPOLOGY
+s -> camaraA: a
+camaraA -> antenaA: a
+antenaA -> e: a
+
+camaraA -> laserA: a
+laserA -> laserB: a
+laserB -> antenaB: a
+antenaB -> e: a
+
+laserA -> laserC: a
+laserC -> antenaC: a
+antenaC -> e: a
+
+
+NAME = sateliteB
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+camaraB, 0.0001
+laserA, 0.0001
+laserB, 0.0001
+laserC, 0.0001
+antenaB, 0.001
+antenaA, 0.001
+antenaC, 0.001
+
+@TOPOLOGY
+s -> camaraB: b
+camaraB -> antenaB: b
+antenaB -> e: b
+
+camaraB -> laserB: b
+laserB -> laserA: b
+laserA -> antenaA: b
+antenaA -> e: b
+
+laserB -> laserC: b
+laserC -> antenaC: b
+antenaC -> e: b
+
+
+NAME = sateliteC
+
+@SYSTEM
+TYPE = cRBD
+
+@NODES
+s, 0, nf
+e, 0, nf
+camaraC, 0.0001
+laserA, 0.0001
+laserB, 0.0001
+laserC, 0.0001
+antenaB, 0.001
+antenaA, 0.001
+antenaC, 0.001
+
+@TOPOLOGY
+s -> camaraC: c
+camaraC -> antenaC: c
+antenaC -> e: c
+
+camaraC -> laserC: c
+laserC -> laserA: c
+laserA -> antenaA: c
+antenaA -> e: c
+
+laserC -> laserB: c
+laserB -> antenaB: c
+antenaB -> e: c
+
+@EXP
+sateliteA // sateliteB // sateliteC
